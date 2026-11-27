@@ -122,35 +122,45 @@
     </div>
 
     <hr class="my-4" />
-    <h5><i class="bi bi-cash-coin me-2" style="color:#c9a03c"></i>Información salarial</h5>
+    <div class="d-flex align-items-center justify-content-between">
+        <h5 class="mb-0"><i class="bi bi-cash-coin me-2" style="color:#c9a03c"></i>Información salarial</h5>
+        @* CDP-PLA-13: acceso al historial de cambios salariales. *@
+        <a asp-action="HistorialSalario" asp-route-id="@Model.IdEmpleado" class="btn btn-sm btn-outline-warning">
+            <i class="bi bi-clock-history me-1"></i>Ver historial salarial
+        </a>
+    </div>
+    <div class="form-text mb-2">Los tres datos son obligatorios. Cada cambio queda registrado con fecha y usuario.</div>
 
     <div class="row g-3">
         <div class="col-md-4">
-            <label class="form-label">Salario base</label>
-            <input asp-for="SalarioBase" type="number" step="0.01" min="0" class="form-control" />
+            <label class="form-label">Salario base <span class="text-danger">*</span></label>
+            <input asp-for="SalarioBase" type="number" step="0.01" min="0.01" class="form-control" required />
+            <span asp-validation-for="SalarioBase" class="text-danger small"></span>
         </div>
         <div class="col-md-4">
-            <label class="form-label">Tipo de pago</label>
-            <select asp-for="TipoPago" class="form-select">
+            <label class="form-label">Tipo de pago <span class="text-danger">*</span></label>
+            <select asp-for="TipoPago" class="form-select" required>
                 <option value="">Seleccione...</option>
                 <option value="Mensual">Mensual</option>
                 <option value="Quincenal">Quincenal</option>
                 <option value="Semanal">Semanal</option>
                 <option value="Por hora">Por hora</option>
             </select>
+            <span asp-validation-for="TipoPago" class="text-danger small"></span>
         </div>
         @* Las tres jornadas del Código de Trabajo (arts. 135-136), que es lo que guarda la BD
            ('Diurna' en los 5 empleados del seed). Antes ofrecía Tiempo completo/Medio tiempo/
            Por horas: eso son modalidades de contratación, no jornadas, y ninguna existe en la
            BD, así que el combo salía en blanco y al guardar borraba la jornada del empleado. *@
         <div class="col-md-4">
-            <label class="form-label">Jornada laboral</label>
-            <select asp-for="JornadaLaboral" class="form-select">
+            <label class="form-label">Jornada laboral <span class="text-danger">*</span></label>
+            <select asp-for="JornadaLaboral" class="form-select" required>
                 <option value="">Seleccione...</option>
                 <option value="Diurna">Diurna</option>
                 <option value="Nocturna">Nocturna</option>
                 <option value="Mixta">Mixta</option>
             </select>
+            <span asp-validation-for="JornadaLaboral" class="text-danger small"></span>
         </div>
     </div>
 

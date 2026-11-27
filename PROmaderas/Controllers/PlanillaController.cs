@@ -42,7 +42,7 @@ namespace PROmaderas.UI.Controllers
             return View(periodosPagina);
         }
 
-        public async Task<IActionResult> Details(int? id)
+        public async Task<IActionResult> Details(int? id, string? buscar)
         {
             if (id == null) return NotFound();
 
@@ -50,6 +50,42 @@ namespace PROmaderas.UI.Controllers
             if (periodo == null) return NotFound();
 
             ViewBag.EmpleadosDisponibles = await _planillaLogica.ObtenerEmpleadosActivos();
+
+            // CDP-PLA-24: filtro del desglose por nombre, apellidos o cédula. Las tarjetas de
+            // totales siguen mostrando el período completo; solo la tabla se filtra.
+            var detalles = periodo.Detalles?.ToList() ?? new List<PlanillaDetalleFinancieroAD>();
+            if (!string.IsNullOrWhiteSpace(buscar))
+            {
+                var texto = buscar.Trim().ToLowerInvariant();
+                detalles = detalles.Where(d =>
+                {
+                    var e = d.Empleado;
+                    if (e == null) return false;
+                    var nombreCompleto = $"{e.Nombre} {e.PrimerApellido} {e.SegundoApellido}".ToLowerInvariant();
+                    return nombreCompleto.Contains(texto)
+                           || (e.Cedula ?? string.Empty).ToLowerInvariant().Contains(texto);
+                }).ToList();
+            }
+            ViewBag.Buscar = buscar;
+            ViewBag.DetallesFiltrados = detalles
+                .OrderBy(d => d.Empleado?.Nombre)
+                .ThenBy(d => d.Empleado?.PrimerApellido)
+                .ToList();
+
+            // CDP-PLA-27: solo se ofrecen los estados a los que se puede pasar desde el actual.
+            ViewBag.EstadosPermitidos = EstadosPlanilla.SiguientesPermitidos(periodo.Estado);
+
+            // CDP-PLA-14: topes de horas del período, para la vista (el servidor los valida igual).
+            try
+            {
+                var (maxOrdinarias, maxExtra) = await _planillaLogica.ObtenerTopesHoras(periodo);
+                ViewBag.MaxHorasOrdinarias = maxOrdinarias;
+                ViewBag.MaxHorasExtra = maxExtra;
+            }
+            catch (InvalidOperationException ex)
+            {
+                TempData["ErrorMessage"] ??= ex.Message;
+            }
 
             // PLA-HU-019: el % de CCSS que la cabecera muestra es el que RIGE PARA ESTE PERÍODO
             // (misma fecha de resolución que usa el cálculo), no un literal en la vista.
@@ -82,12 +118,18 @@ namespace PROmaderas.UI.Controllers
             {
                 periodo.IdUsuarioCreacion = ObtenerIdUsuarioActual();
                 await _planillaLogica.CrearPeriodo(periodo);
-                TempData["SuccessMessage"] = "Período de planilla creado correctamente.";
+                TempData["SuccessMessage"] = "Período de planilla creado correctamente en estado Borrador.";
                 return RedirectToAction(nameof(Index));
             }
-            catch (Exception ex)
+            catch (InvalidOperationException ex)
             {
-                ModelState.AddModelError(string.Empty, $"Error al crear el período: {ex.Message}");
+                // CDP-PLA-9: planilla duplicada → advertencia, no se crea el registro.
+                ViewBag.Advertencia = ex.Message;
+                return View(periodo);
+            }
+            catch (ArgumentException ex)
+            {
+                ModelState.AddModelError(string.Empty, ex.Message);
                 return View(periodo);
             }
         }
@@ -116,28 +158,37 @@ namespace PROmaderas.UI.Controllers
             return RedirectToAction(nameof(Details), new { id = vm.IdPlanillaPeriodo });
         }
         [HttpPost]
-[ValidateAntiForgeryToken]
-public async Task<IActionResult> EditarHoras(int idPlanillaDetalle, int idPeriodo, decimal salarioMensual, decimal horasOrdinarias, decimal horasExtra)
-{
-    try
-    {
-        await _planillaLogica.ActualizarHoras(idPlanillaDetalle, salarioMensual, horasOrdinarias, horasExtra, ObtenerContextoAuditoria("Update"));
-        TempData["SuccessMessage"] = "Horas actualizadas y salario recalculado correctamente.";
-    }
-    catch (Exception ex)
-    {
-        TempData["ErrorMessage"] = ex.Message;
-    }
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> EditarHoras(int idPlanillaDetalle, int idPeriodo, decimal salarioMensual,
+            decimal horasOrdinarias, decimal horasExtraDiurnas, decimal horasExtraNocturnas, decimal horasExtraMixtas)
+        {
+            try
+            {
+                await _planillaLogica.ActualizarHoras(idPlanillaDetalle, salarioMensual, horasOrdinarias,
+                    horasExtraDiurnas, horasExtraNocturnas, horasExtraMixtas, ObtenerContextoAuditoria("Update"));
+                TempData["SuccessMessage"] = "Horas actualizadas y salario recalculado correctamente.";
+            }
+            catch (Exception ex)
+            {
+                TempData["ErrorMessage"] = ex.Message;
+            }
 
-    return RedirectToAction(nameof(Details), new { id = idPeriodo });
-}
+            return RedirectToAction(nameof(Details), new { id = idPeriodo });
+        }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> EliminarDetalle(int idDetalle, int idPeriodo)
         {
-            await _planillaLogica.EliminarDetalle(idDetalle);
-            TempData["SuccessMessage"] = "Registro de horas eliminado.";
+            try
+            {
+                await _planillaLogica.EliminarDetalle(idDetalle);
+                TempData["SuccessMessage"] = "Registro de horas eliminado.";
+            }
+            catch (Exception ex)
+            {
+                TempData["ErrorMessage"] = ex.Message;
+            }
             return RedirectToAction(nameof(Details), new { id = idPeriodo });
         }
 
@@ -172,8 +223,15 @@ public async Task<IActionResult> EditarHoras(int idPlanillaDetalle, int idPeriod
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(int id)
         {
-            await _planillaLogica.EliminarPeriodo(id);
-            TempData["SuccessMessage"] = "Período de planilla eliminado.";
+            try
+            {
+                await _planillaLogica.EliminarPeriodo(id);
+                TempData["SuccessMessage"] = "Período de planilla eliminado.";
+            }
+            catch (Exception ex)
+            {
+                TempData["ErrorMessage"] = ex.Message;
+            }
             return RedirectToAction(nameof(Index));
         }
 

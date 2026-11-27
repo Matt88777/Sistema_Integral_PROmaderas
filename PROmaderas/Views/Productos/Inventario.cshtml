@@ -31,7 +31,7 @@
                         @foreach (var tipo in Model.TiposTarima)
                         {
                             <option value="@tipo.Id" selected="@(Model.IdTipoTarima == tipo.Id)">
-                                @tipo.Codigo - @tipo.Nombre (@tipo.Medida)
+                                @tipo.Codigo - @tipo.Nombre (@tipo.Medida)@(tipo.Activo ? "" : " — Inactivo")
                             </option>
                         }
                     </select>
@@ -84,7 +84,13 @@
                                 {
                                     <tr>
                                         <td class="fw-semibold">@item.Codigo</td>
-                                        <td>@item.TipoTarima</td>
+                                        <td>
+                                            @item.TipoTarima
+                                            @if (!item.Activo)
+                                            {
+                                                <span class="badge bg-secondary ms-1" title="El tipo de tarima está inactivo. Su historial se conserva.">Inactivo</span>
+                                            }
+                                        </td>
                                         <td>@item.Medida</td>
                                         <td class="text-end">@item.Entradas</td>
                                         <td class="text-end">@item.Salidas</td>
@@ -149,6 +155,10 @@
                                         <td>
                                             <span class="fw-semibold">@mov.Codigo</span><br />
                                             <small class="text-muted">@mov.TipoTarima</small>
+                                            @if (!mov.TipoTarimaActivo)
+                                            {
+                                                <span class="badge bg-secondary ms-1">Inactivo</span>
+                                            }
                                         </td>
                                         <td>
                                             @if (entrada > 0)
@@ -170,7 +180,11 @@
                                         <td>
                                             @if (mov.IdOrdenCompra.HasValue)
                                             {
-                                                <span>Orden #@mov.IdOrdenCompra</span>
+                                                @* CDP-INV-23: se muestra el número de orden y se enlaza al detalle. *@
+                                                <a asp-controller="Pedidos" asp-action="Details" asp-route-id="@mov.IdOrdenCompra"
+                                                   class="text-warning fw-semibold">
+                                                    Orden @(mov.NumeroOrden ?? $"#{mov.IdOrdenCompra}")
+                                                </a>
                                             }
                                             else if (mov.IdProduccion.HasValue)
                                             {

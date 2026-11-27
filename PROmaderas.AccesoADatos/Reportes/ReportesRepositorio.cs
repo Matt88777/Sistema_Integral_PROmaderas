@@ -138,13 +138,30 @@ namespace PROmaderas.AccesoADatos.Reportes
         }
 
         public async Task<List<PlanillaDetalleFinancieroAD>> ObtenerPlanillaDetalles()
+            => await ObtenerPlanillaDetalles(null);
+
+        public async Task<List<PlanillaDetalleFinancieroAD>> ObtenerPlanillaDetalles(int? idPeriodo)
         {
-            return await _contexto.PlanillaDetallesFinancieros
+            var query = _contexto.PlanillaDetallesFinancieros
+                .AsNoTracking()
                 .Include(d => d.Periodo)
                 .Include(d => d.Empleado)
+                .AsQueryable();
+
+            if (idPeriodo.HasValue)
+                query = query.Where(d => d.IdPlanillaPeriodo == idPeriodo.Value);
+
+            return await query
                 .OrderByDescending(d => d.Periodo!.FechaInicio)
+                .ThenBy(d => d.Empleado!.Nombre)
                 .ToListAsync();
         }
+
+        public async Task<List<PlanillaPeriodoAD>> ObtenerPeriodosPlanilla()
+            => await _contexto.PlanillaPeriodos
+                .AsNoTracking()
+                .OrderByDescending(p => p.FechaInicio)
+                .ToListAsync();
     }
 }
 //private readonly Contexto _contexto;

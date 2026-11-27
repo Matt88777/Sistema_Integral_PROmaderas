@@ -1,4 +1,5 @@
 using PROmaderas.Abstracciones.AccesoADatos;
+using PROmaderas.Abstracciones.Catalogos;
 using PROmaderas.Abstracciones.LogicaDeNegocio;
 using PROmaderas.Abstracciones.Models;
 
@@ -18,7 +19,16 @@ namespace PROmaderas.LogicaDeNegocio.Empleados
         public Task<EmpleadoAD> Crear(EmpleadoAD empleado) => _repositorio.Crear(empleado);
 
         public Task Actualizar(EmpleadoAD empleado, ContextoAuditoria auditoria)
-            => _repositorio.Actualizar(empleado, auditoria);
+        {
+            // CDP-PLA-2 / PLA-11: no se guarda información salarial incompleta o con salario <= 0.
+            var errores = InformacionSalarial.Validar(empleado);
+            if (errores.Count > 0)
+                throw new ArgumentException(
+                    "Faltan datos salariales o son inválidos: " +
+                    string.Join(" ", errores.Select(e => e.mensaje)));
+
+            return _repositorio.Actualizar(empleado, auditoria);
+        }
 
         public Task CambiarEstado(int id, ContextoAuditoria auditoria)
             => _repositorio.CambiarEstado(id, auditoria);

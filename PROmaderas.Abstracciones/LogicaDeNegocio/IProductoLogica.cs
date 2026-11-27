@@ -5,6 +5,8 @@ namespace PROmaderas.Abstracciones.LogicaDeNegocio
 	public interface IProductoLogica
 	{
 		Task<List<ProductoAD>> ObtenerTodos();
+		// CDP-INV-18: incluye los tipos de tarima inactivos (para consultar su historial).
+		Task<List<ProductoAD>> ObtenerTodosIncluyendoInactivos();
 		Task<ProductoAD?> ObtenerPorId(int id);
 		Task<CategoriaAD?> ObtenerCategoriaPorId(int id);
 		Task<List<CategoriaAD>> ObtenerCategorias();
@@ -21,7 +23,7 @@ namespace PROmaderas.Abstracciones.LogicaDeNegocio
     int? categoriaId,
     bool? filtroEstado);
         Task<ProductoAD> AjustarStock(int id, int cantidad);
-        Task<List<InventarioExistenciaDTO>> ObtenerExistenciasActuales(int? idTipoTarima);
+        Task<List<InventarioExistenciaDTO>> ObtenerExistenciasActuales(int? idTipoTarima, bool incluirInactivos = false);
         Task<List<InventarioMovimientoDTO>> ObtenerHistorialMovimientos(int? idTipoTarima);
         Task RegistrarAjusteInventario(AjusteInventarioDTO ajuste);
         Task<ProductoAD> CambiarEstadoTipoTarima(int id);

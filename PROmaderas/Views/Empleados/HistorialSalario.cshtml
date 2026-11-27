@@ -25,7 +25,8 @@
             <thead class="table-dark">
                 <tr>
                     <th>Fecha del cambio</th>
-                    <th>Salario base</th>
+                    <th>Salario anterior</th>
+                    <th>Salario nuevo</th>
                     <th>Tipo de pago</th>
                     <th>Jornada laboral</th>
                     <th>Responsable</th>
@@ -34,10 +35,15 @@
             <tbody>
                 @if (Model != null && Model.Any())
                 {
-                    @foreach (var h in Model)
+                    @for (int i = 0; i < Model.Count; i++)
                     {
+                        var h = Model[i];
+                        // La lista viene del más reciente al más antiguo: el valor anterior de
+                        // un cambio es el de la fila siguiente.
+                        var anterior = i + 1 < Model.Count ? Model[i + 1].SalarioBase : null;
                         <tr>
                             <td>@h.FechaCambio.ToString("dd/MM/yyyy HH:mm")</td>
+                            <td class="text-muted">@(anterior.HasValue ? anterior.Value.ToString("C2") : "—")</td>
                             <td class="fw-semibold" style="color:#c9a03c">
                                 @(h.SalarioBase.HasValue ? h.SalarioBase.Value.ToString("C2") : "—")
                             </td>
@@ -50,7 +56,7 @@
                 else
                 {
                     <tr>
-                        <td colspan="5" class="text-center text-muted py-4">
+                        <td colspan="6" class="text-center text-muted py-4">
                             <i class="bi bi-inbox me-1"></i>Sin cambios salariales registrados.
                         </td>
                     </tr>

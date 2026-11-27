@@ -1,4 +1,5 @@
 ﻿using System.ComponentModel.DataAnnotations;
+using PROmaderas.Abstracciones.Catalogos;
 
 namespace PROmaderas.Abstracciones.Models
 {
@@ -16,6 +17,8 @@ namespace PROmaderas.Abstracciones.Models
 
 		[Required(ErrorMessage = "La medida es requerida")]
 		[StringLength(100, ErrorMessage = "La medida no puede superar los 100 caracteres")]
+		// CDP-INV-25: antes aceptaba cualquier texto. Ahora exige el formato ancho x largo.
+		[RegularExpression(FormatoMedida.Patron, ErrorMessage = FormatoMedida.Mensaje)]
 		[Display(Name = "Medida")]
 		public string Medida { get; set; } = string.Empty;
 

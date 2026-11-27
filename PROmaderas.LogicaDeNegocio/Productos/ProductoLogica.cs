@@ -1,4 +1,5 @@
 ﻿using PROmaderas.Abstracciones.AccesoADatos;
+using PROmaderas.Abstracciones.Catalogos;
 using PROmaderas.Abstracciones.LogicaDeNegocio;
 using PROmaderas.Abstracciones.Models;
 
@@ -16,6 +17,11 @@ namespace PROmaderas.LogicaDeNegocio.Productos
         public async Task<List<ProductoAD>> ObtenerTodos()
         {
             return await _repositorio.ObtenerTodos();
+        }
+
+        public async Task<List<ProductoAD>> ObtenerTodosIncluyendoInactivos()
+        {
+            return await _repositorio.ObtenerTodosIncluyendoInactivos();
         }
 
         public async Task<ProductoAD?> ObtenerPorId(int id)
@@ -49,6 +55,10 @@ namespace PROmaderas.LogicaDeNegocio.Productos
             if (string.IsNullOrWhiteSpace(producto.Medida))
                 throw new ArgumentException("La medida del tipo de tarima es requerida.");
 
+            // CDP-INV-25: la validación del formulario se puede saltar; el servidor no.
+            if (!FormatoMedida.EsValida(producto.Medida))
+                throw new ArgumentException(FormatoMedida.Mensaje);
+
             if (producto.Precio <= 0)
                 throw new ArgumentException("El precio unitario debe ser mayor a 0.");
 
@@ -69,6 +79,12 @@ namespace PROmaderas.LogicaDeNegocio.Productos
         {
             if (string.IsNullOrWhiteSpace(producto.Nombre))
                 throw new ArgumentException("El nombre del producto es requerido");
+
+            producto.Medida = producto.Medida?.Trim() ?? string.Empty;
+
+            // CDP-INV-25: misma regla de formato al editar.
+            if (!FormatoMedida.EsValida(producto.Medida))
+                throw new ArgumentException(FormatoMedida.Mensaje);
 
             if (producto.Precio <= 0)
                 throw new ArgumentException("El precio debe ser mayor a 0");
@@ -132,9 +148,9 @@ namespace PROmaderas.LogicaDeNegocio.Productos
             return await _repositorio.Actualizar(producto);
         }
 
-        public async Task<List<InventarioExistenciaDTO>> ObtenerExistenciasActuales(int? idTipoTarima)
+        public async Task<List<InventarioExistenciaDTO>> ObtenerExistenciasActuales(int? idTipoTarima, bool incluirInactivos = false)
         {
-            return await _repositorio.ObtenerExistenciasActuales(idTipoTarima);
+            return await _repositorio.ObtenerExistenciasActuales(idTipoTarima, incluirInactivos);
         }
 
         public async Task<List<InventarioMovimientoDTO>> ObtenerHistorialMovimientos(int? idTipoTarima)

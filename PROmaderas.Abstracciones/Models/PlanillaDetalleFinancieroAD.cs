@@ -19,8 +19,22 @@ namespace PROmaderas.Abstracciones.Models
 		[Column(TypeName = "decimal(10,2)")]
 		public decimal HorasOrdinarias { get; set; }
 
+		// Total de horas extra (suma de las tres jornadas). Se conserva por compatibilidad con
+		// reportes y registros anteriores al desglose.
 		[Column(TypeName = "decimal(10,2)")]
 		public decimal HorasExtra { get; set; }
+
+		// CDP-PLA-4: horas extra separadas por jornada, porque cada una se paga distinto.
+		// NO tienen columna (la base no se modifica): el desglose se guarda en
+		// BitacoraAuditoria y PlanillaRepositorio lo vuelve a cargar al leer los detalles.
+		[NotMapped]
+		public decimal HorasExtraDiurnas { get; set; }
+
+		[NotMapped]
+		public decimal HorasExtraNocturnas { get; set; }
+
+		[NotMapped]
+		public decimal HorasExtraMixtas { get; set; }
 
 		[Column(TypeName = "decimal(18,2)")]
 		public decimal MontoHorasExtra { get; set; }

@@ -51,6 +51,30 @@ namespace PROmaderas.LogicaDeNegocio.Reportes
                 Periodos = periodos
             };
         }
+        public async Task<ReportePlanillaResultadoDTO> GenerarReportePlanilla(int? idPeriodo, string? tipoReporte)
+        {
+            var tipo = TiposReportePlanilla.Normalizar(tipoReporte);
+            PlanillaPeriodoAD? periodo = null;
+
+            if (idPeriodo.HasValue)
+            {
+                periodo = (await _reportesRepositorio.ObtenerPeriodosPlanilla())
+                    .FirstOrDefault(p => p.IdPlanillaPeriodo == idPeriodo.Value)
+                    ?? throw new ArgumentException("El período de planilla seleccionado no existe.");
+            }
+
+            return new ReportePlanillaResultadoDTO
+            {
+                TipoReporte = tipo,
+                Titulo = TiposReportePlanilla.Titulo(tipo),
+                Periodo = periodo,
+                Detalles = await _reportesRepositorio.ObtenerPlanillaDetalles(idPeriodo)
+            };
+        }
+
+        public Task<List<PlanillaPeriodoAD>> ObtenerPeriodosPlanilla()
+            => _reportesRepositorio.ObtenerPeriodosPlanilla();
+
         public async Task<ReporteInventarioResultadoDTO> GenerarReporteInventario()
         {
             var existencias = await _reportesRepositorio.ObtenerExistenciasInventario();

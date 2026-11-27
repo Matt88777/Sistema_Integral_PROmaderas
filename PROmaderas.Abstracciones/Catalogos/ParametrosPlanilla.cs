@@ -21,6 +21,14 @@ namespace PROmaderas.Abstracciones.Catalogos
         // renombra. La constante de C# sí se llama Factor* para que el código no mienta.
         public const string FactorHoraExtra = "PorcentajeHoraExtra";
 
+        // CDP-PLA-4: duración legal de cada jornada (Código de Trabajo, arts. 136 y 138).
+        // No son filas de ParametroPlanilla (la base no se modifica): el divisor de la hora de
+        // cada jornada se saca de HorasMes en proporción a estas horas. Con HorasMes = 240:
+        // diurna 240, mixta 210, nocturna 180. Por eso una hora extra nocturna o mixta vale más.
+        public const decimal HorasJornadaDiurna = 8m;
+        public const decimal HorasJornadaMixta = 7m;
+        public const decimal HorasJornadaNocturna = 6m;
+
         // Pisos de los tramos de renta: montos en colones, se usan tal cual.
         public const string RentaTramo1Piso = "RentaTramo1Piso";
         public const string RentaTramo2Piso = "RentaTramo2Piso";

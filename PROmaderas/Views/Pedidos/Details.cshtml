@@ -17,9 +17,22 @@
                          && Model.Estado != "Cancelada"
                          && Model.Estado != "Entregada";
 
+    bool yaFacturada = (bool)(ViewBag.YaFacturada ?? false);
+
     bool puedeCrearFactura = Model.Activa
                              && Model.Estado != "Cancelada"
-                             && Model.Estado != "Entregada";
+                             && !yaFacturada;
+
+    // CDP-INV-21 / INV-22 / INV-24: la tarjeta de salida de inventario se había quitado de
+    // esta vista, así que el Operador de Planta no tenía cómo registrar la salida de una orden.
+    // El controlador valida existencias suficientes y que la orden no tenga ya una salida.
+    bool salidaRegistrada = (bool)(ViewBag.SalidaRegistrada ?? false);
+
+    bool puedeRegistrarSalida = (bool)(ViewBag.PuedeRegistrarSalida ?? false)
+                                && Model.Activa
+                                && Model.Estado != "Cancelada"
+                                && Model.Estado != "Entregada"
+                                && !salidaRegistrada;
 
     var badgeClass = Model.Estado switch
     {
@@ -212,6 +225,40 @@
                     </div>
                 </form>
             </div>
+        </div>
+    }
+
+    @if (puedeRegistrarSalida)
+    {
+        <div class="card mb-4 border-success">
+            <div class="card-header fw-bold bg-success text-white">
+                <i class="bi bi-box-arrow-right me-1"></i>
+                Salida de inventario
+            </div>
+            <div class="card-body">
+                <p class="text-muted mb-3">
+                    Descuenta del inventario las tarimas de esta orden y la marca como Entregada.
+                    La salida queda ligada a la orden @Model.NumeroOrden y solo se puede registrar una vez.
+                    Si no hay existencias suficientes, el sistema no la registra.
+                </p>
+                <form asp-action="RegistrarSalidaInventario" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@Model.Id" />
+                    <button type="button"
+                            class="btn btn-success"
+                            onclick="mostrarConfirm('¿Desea registrar la salida de inventario de esta orden? Se descontarán las cantidades y la orden quedará como Entregada.', this.closest('form'))">
+                        <i class="bi bi-box-arrow-right me-1"></i>
+                        Registrar salida y despachar
+                    </button>
+                </form>
+            </div>
+        </div>
+    }
+    else if (salidaRegistrada)
+    {
+        <div class="alert alert-secondary border-0 shadow-sm mb-4">
+            <i class="bi bi-check2-circle me-1"></i>
+            La salida de inventario de esta orden ya fue registrada.
         </div>
     }
 

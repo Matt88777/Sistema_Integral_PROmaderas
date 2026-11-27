@@ -31,6 +31,20 @@ namespace PROmaderas.AccesoADatos.Productos
             return productos;
         }
 
+        // CDP-INV-18: la consulta de inventario necesita poder elegir también los tipos de
+        // tarima inactivos; si no, al inactivar uno se perdía el acceso a sus movimientos.
+        public async Task<List<ProductoAD>> ObtenerTodosIncluyendoInactivos()
+        {
+            var productos = await _contexto.Productos
+                .OrderByDescending(p => p.Activo)
+                .ThenBy(p => p.Nombre)
+                .ToListAsync();
+
+            await AplicarStockActualAsync(productos);
+
+            return productos;
+        }
+
         public async Task<ProductoAD?> ObtenerPorId(int id)
         {
             var producto = await _contexto.Productos
@@ -175,13 +189,19 @@ namespace PROmaderas.AccesoADatos.Productos
 
             return (productos, totalRegistros);
         }
-        public async Task<List<InventarioExistenciaDTO>> ObtenerExistenciasActuales(int? idTipoTarima)
+        public async Task<List<InventarioExistenciaDTO>> ObtenerExistenciasActuales(int? idTipoTarima, bool incluirInactivos = false)
         {
             var tiposEntrada = TiposMovimientoInventario.TiposEntrada.ToList();
             var tiposSalida = TiposMovimientoInventario.TiposSalida.ToList();
 
-            var productosQuery = _contexto.Productos
-                .Where(p => p.Activo);
+            // CDP-INV-18: los ajustes y reportes siguen trabajando solo con tipos activos, pero
+            // la consulta de inventario pide también los inactivos para no perder su historial.
+            var productosQuery = _contexto.Productos.AsQueryable();
+
+            if (!incluirInactivos)
+            {
+                productosQuery = productosQuery.Where(p => p.Activo);
+            }
 
             if (idTipoTarima.HasValue)
             {
@@ -223,7 +243,8 @@ namespace PROmaderas.AccesoADatos.Productos
              Entradas = entradas,
              Salidas = salidas,
              StockActual = entradas - salidas,
-             StockMinimo = p.StockMinimo
+             StockMinimo = p.StockMinimo,
+             Activo = p.Activo
          };
      })
      .ToList();
@@ -237,9 +258,13 @@ namespace PROmaderas.AccesoADatos.Productos
             var tiposEntrada = TiposMovimientoInventario.TiposEntrada.ToList();
             var tiposSalida = TiposMovimientoInventario.TiposSalida.ToList();
 
+            // CDP-INV-23: se une con OrdenCompra (LEFT JOIN) para mostrar el número de orden
+            // con el que quedó asociada cada salida, no solo su Id interno.
             var query =
                 from movimiento in _contexto.InventarioMovimientos
                 join producto in _contexto.Productos on movimiento.IdTipoTarima equals producto.Id
+                join orden in _contexto.Pedidos on movimiento.IdOrdenCompra equals (int?)orden.Id into ordenes
+                from orden in ordenes.DefaultIfEmpty()
                 select new
                 {
                     movimiento.IdMovimiento,
@@ -252,7 +277,9 @@ namespace PROmaderas.AccesoADatos.Productos
                     movimiento.FechaMovimiento,
                     movimiento.Motivo,
                     movimiento.IdProduccion,
-                    movimiento.IdOrdenCompra
+                    movimiento.IdOrdenCompra,
+                    NumeroOrden = orden != null ? orden.NumeroOrden : null,
+                    TipoTarimaActivo = producto.Activo
                 };
 
             if (idTipoTarima.HasValue)
@@ -296,7 +323,9 @@ namespace PROmaderas.AccesoADatos.Productos
                         FechaMovimiento = movimiento.FechaMovimiento,
                         Motivo = movimiento.Motivo,
                         IdProduccion = movimiento.IdProduccion,
-                        IdOrdenCompra = movimiento.IdOrdenCompra
+                        IdOrdenCompra = movimiento.IdOrdenCompra,
+                        NumeroOrden = movimiento.NumeroOrden,
+                        TipoTarimaActivo = movimiento.TipoTarimaActivo
                     });
                 }
             }

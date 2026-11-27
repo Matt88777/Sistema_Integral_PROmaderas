@@ -9,11 +9,14 @@ namespace PROmaderas.LogicaDeNegocio.Incapacidad
 		IIncapacidadLogica
 	{
 		private readonly IIncapacidadRepositorio _repositorio;
+		private readonly ILicenciaRepositorio _licenciaRepositorio;
 
 		public IncapacidadLogica(
-			IIncapacidadRepositorio repositorio)
+			IIncapacidadRepositorio repositorio,
+			ILicenciaRepositorio licenciaRepositorio)
 		{
 			_repositorio = repositorio;
+			_licenciaRepositorio = licenciaRepositorio;
 		}
 
 		public Task<List<IncapacidadAD>> ObtenerTodas()
@@ -122,6 +125,24 @@ namespace PROmaderas.LogicaDeNegocio.Incapacidad
 				incapacidad.Dias =
 					(incapacidad.FechaFin -
 					 incapacidad.FechaInicio).Days + 1;
+			}
+
+			// CDP-PLA-37: una incapacidad por maternidad tiene que estar respaldada por una
+			// licencia de maternidad registrada (módulo Licencias) que cubra todas sus fechas.
+			if (incapacidad.TipoIncapacidad == TiposIncapacidad.Maternidad)
+			{
+				var licencias = await _licenciaRepositorio.ObtenerPorEmpleado(incapacidad.IdEmpleado);
+
+				bool tieneLicencia = licencias.Any(l =>
+					string.Equals(l.TipoLicencia?.Trim(), "Maternidad", StringComparison.OrdinalIgnoreCase) &&
+					l.FechaInicio.Date <= incapacidad.FechaInicio &&
+					l.FechaFin.Date >= incapacidad.FechaFin);
+
+				if (!tieneLicencia)
+					throw new InvalidOperationException(
+						"No existe una licencia de maternidad registrada para la empleada que cubra del " +
+						$"{incapacidad.FechaInicio:dd/MM/yyyy} al {incapacidad.FechaFin:dd/MM/yyyy}. " +
+						"Regístrela primero en Licencias.");
 			}
 
 			bool certificadoDuplicado =

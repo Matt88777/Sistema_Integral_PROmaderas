@@ -6,7 +6,12 @@
 }
 
 <div class="d-flex justify-content-between align-items-center mb-3">
-	<h2 class="text-white">Cálculo de Aguinaldo @anio</h2>
+	<div>
+		<h2 class="text-white mb-0">Cálculo de Aguinaldo @anio</h2>
+		<small class="text-muted">
+			Período: 01/12/@(anio - 1) al 30/11/@anio. Aguinaldo = suma de salarios brutos del período ÷ 12.
+		</small>
+	</div>
 	<form method="get" class="d-flex gap-2">
 		<select name="anio" class="form-select bg-dark text-white border-secondary" onchange="this.form.submit()">
 			@for (int a = DateTime.Now.Year; a >= DateTime.Now.Year - 5; a--)
@@ -24,22 +29,102 @@
 	</form>
 </div>
 
+@if (TempData["SuccessMessage"] != null)
+{
+	<div class="alert alert-success alert-dismissible fade show">
+		<i class="bi bi-check-circle me-1"></i>@TempData["SuccessMessage"]
+		<button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+	</div>
+}
+@if (TempData["ErrorMessage"] != null)
+{
+	<div class="alert alert-warning alert-dismissible fade show">
+		<i class="bi bi-exclamation-triangle me-1"></i>@TempData["ErrorMessage"]
+		<button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+	</div>
+}
+
 <div class="table-responsive">
 	<table class="table table-dark table-hover align-middle">
 		<thead>
 			<tr>
 				<th>Empleado</th>
-				<th>Total Salario Bruto (dic-nov)</th>
+				<th>Período laborado</th>
+				<th class="text-center">Meses con planilla</th>
+				<th>Total Salario Bruto</th>
 				<th>Monto Aguinaldo</th>
+				<th>Historial</th>
+				<th>Guardado</th>
+				<th class="text-center">Acciones</th>
 			</tr>
 		</thead>
 		<tbody>
+			@if (!Model.Any())
+			{
+				<tr>
+					<td colspan="8" class="text-center text-muted py-4">No hay empleados con planilla para este período.</td>
+				</tr>
+			}
 			@foreach (var r in Model)
 			{
 				<tr>
-					<td>@r.NombreEmpleado</td>
+					<td>
+						<div class="fw-semibold">@r.NombreEmpleado</div>
+						@if (r.FechaIngreso.HasValue)
+						{
+							<small class="text-muted">Ingreso: @r.FechaIngreso.Value.ToString("dd/MM/yyyy")</small>
+						}
+					</td>
+					<td>
+						@r.PeriodoDesde.ToString("dd/MM/yyyy") - @r.PeriodoHasta.ToString("dd/MM/yyyy")
+						@if (!r.PeriodoCompleto)
+						{
+							<span class="badge bg-info text-dark ms-1" title="Menos de un año en el período: el aguinaldo es proporcional.">Proporcional</span>
+						}
+					</td>
+					<td class="text-center">@r.MesesConPlanilla / @r.MesesEsperados</td>
 					<td>@r.TotalSalarioBruto.ToString("C2")</td>
 					<td style="color:#c9a03c;font-weight:600;">@r.MontoAguinaldo.ToString("C2")</td>
+					<td>
+						@if (r.HistorialCompleto)
+						{
+							<span class="badge bg-success">Completo</span>
+						}
+						else
+						{
+							<span class="badge bg-danger" title="Faltan: @string.Join(", ", r.MesesFaltantes)">
+								Faltan @r.MesesFaltantes.Count mes(es)
+							</span>
+						}
+					</td>
+					<td>
+						@if (r.CalculoGuardado != null)
+						{
+							<small>@r.CalculoGuardado.FechaCalculo.ToString("dd/MM/yyyy HH:mm")</small>
+							<small class="d-block text-muted">@r.CalculoGuardado.MontoAguinaldo.ToString("C2")</small>
+						}
+						else
+						{
+							<small class="text-muted">—</small>
+						}
+					</td>
+					<td class="text-center">
+						<div class="d-flex gap-2 justify-content-center">
+							<a asp-action="Detalle" asp-route-idEmpleado="@r.IdEmpleado" asp-route-anio="@anio"
+							   class="btn btn-sm btn-outline-light" title="Ver detalle mensual">
+								<i class="bi bi-list-ul"></i>
+							</a>
+							<form asp-action="Guardar" method="post" class="m-0">
+								@Html.AntiForgeryToken()
+								<input type="hidden" name="idEmpleado" value="@r.IdEmpleado" />
+								<input type="hidden" name="anio" value="@anio" />
+								<button type="submit" class="btn btn-sm btn-warning" title="Guardar cálculo"
+										@(r.HistorialCompleto ? "" : "disabled")>
+									<i class="bi bi-save"></i>
+								</button>
+							</form>
+						</div>
+					</td>
 				</tr>
 			}
 		</tbody>

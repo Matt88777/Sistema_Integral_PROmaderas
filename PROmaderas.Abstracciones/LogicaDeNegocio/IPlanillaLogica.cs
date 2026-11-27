@@ -12,10 +12,15 @@ namespace PROmaderas.Abstracciones.LogicaDeNegocio
 
         Task<List<PlanillaDetalleFinancieroAD>> ObtenerDetallesPorPeriodo(int idPeriodo);
         Task RegistrarHoras(PlanillaDetalleFormVM vm, ContextoAuditoria auditoria);
-        Task ActualizarHoras(int idDetalle, decimal salarioMensual,
-            decimal horasOrdinarias, decimal horasExtra, ContextoAuditoria auditoria);
+        // CDP-PLA-4: las horas extra se reciben separadas por jornada.
+        Task ActualizarHoras(int idDetalle, decimal salarioMensual, decimal horasOrdinarias,
+            decimal horasExtraDiurnas, decimal horasExtraNocturnas, decimal horasExtraMixtas,
+            ContextoAuditoria auditoria);
         Task EliminarDetalle(int idDetalle);
 
         Task<List<EmpleadoAD>> ObtenerEmpleadosActivos();
+
+        // CDP-PLA-14: topes de horas según el tipo de período (para validar y para la vista).
+        Task<(decimal maxOrdinarias, decimal maxExtra)> ObtenerTopesHoras(PlanillaPeriodoAD periodo);
     }
 }

@@ -126,6 +126,11 @@ namespace PROmaderas.UI.Controllers
 			ViewBag.SalidaRegistrada = await _contexto.InventarioMovimientos
 				.AnyAsync(m => m.IdOrdenCompra == pedido.Id && m.TipoMovimiento == "Salida");
 
+			// Una orden entregada (con salida registrada) todavía se puede facturar; lo que no
+			// se puede es facturarla dos veces.
+			ViewBag.YaFacturada = await _contexto.Facturaciones
+				.AnyAsync(f => f.PedidoId == pedido.Id && f.Activa);
+
 
 			// OC-HU-004: cargar historial de cambios de estado
 			var historial = new List<HistorialItemDto>();
@@ -477,10 +482,23 @@ namespace PROmaderas.UI.Controllers
 				return RedirectToAction(nameof(Details), new { id });
 			}
 
-			using var transaccion = await _contexto.Database.BeginTransactionAsync();
+			// CDP-INV-24: la verificación se repite dentro de una transacción SERIALIZABLE para
+			// que dos clics (o dos usuarios) al mismo tiempo no registren dos salidas de la orden.
+			using var transaccion = await _contexto.Database.BeginTransactionAsync(
+				System.Data.IsolationLevel.Serializable);
 
 			try
 			{
+				bool salidaRegistradaEnTransaccion = await _contexto.InventarioMovimientos
+					.AnyAsync(m => m.IdOrdenCompra == pedido.Id && m.TipoMovimiento == "Salida");
+
+				if (salidaRegistradaEnTransaccion)
+				{
+					await transaccion.RollbackAsync();
+					TempData["Error"] = "Esta orden ya tiene una salida de inventario registrada.";
+					return RedirectToAction(nameof(Details), new { id });
+				}
+
 				foreach (var item in productosSolicitados)
 				{
 					_contexto.InventarioMovimientos.Add(new InventarioMovimientoAD

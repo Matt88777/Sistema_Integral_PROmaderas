@@ -16,5 +16,9 @@ namespace PROmaderas.Abstracciones.Models
         public int Salidas { get; set; }
         public int StockActual { get; set; }
         public int StockMinimo { get; set; }
+
+        // CDP-INV-18: un tipo de tarima inactivo sigue apareciendo en la consulta para no
+        // perder la trazabilidad; la vista lo marca como "Inactivo".
+        public bool Activo { get; set; } = true;
     }
 }

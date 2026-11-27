@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using PROmaderas.Abstracciones.Catalogos;
 using PROmaderas.Abstracciones.LogicaDeNegocio;
 using PROmaderas.Abstracciones.Models;
 using PROmaderas.UI.Seguridad;
@@ -79,9 +80,16 @@ namespace PROmaderas.UI.Controllers
             ModelState.Remove(nameof(EmpleadoAD.PrimerApellido));
             ModelState.Remove(nameof(EmpleadoAD.SegundoApellido));
 
+            // CDP-PLA-2 / PLA-11: se marca cada dato salarial que falta o es inválido.
+            var erroresSalariales = InformacionSalarial.Validar(empleado);
+            foreach (var (campo, mensaje) in erroresSalariales)
+                ModelState.AddModelError(campo, mensaje);
+
             if (!ModelState.IsValid)
             {
-                TempData["ErrorMessage"] = "Por favor corrija los errores antes de guardar.";
+                TempData["ErrorMessage"] = erroresSalariales.Count > 0
+                    ? "No se guardó la información salarial: " + string.Join(" ", erroresSalariales.Select(e => e.mensaje))
+                    : "Por favor corrija los errores antes de guardar.";
                 await CargarPuestos(empleado.IdPuesto);
                 return View(empleado);
             }
@@ -100,6 +108,12 @@ namespace PROmaderas.UI.Controllers
 
                 TempData["SuccessMessage"] = "La información del empleado fue actualizada correctamente.";
                 return RedirectToAction(nameof(Index));
+            }
+            catch (ArgumentException ex)
+            {
+                TempData["ErrorMessage"] = ex.Message;
+                await CargarPuestos(empleado.IdPuesto);
+                return View(empleado);
             }
             catch (Exception)
             {

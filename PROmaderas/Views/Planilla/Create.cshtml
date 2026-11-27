@@ -10,8 +10,17 @@
 
     <div class="card border-0 shadow-sm" style="background:rgba(255,255,255,0.05)">
         <div class="card-body p-4">
+            @* CDP-PLA-9: si ya existe una planilla para el período, se advierte y no se crea otra. *@
+            @if (ViewBag.Advertencia != null)
+            {
+                <div class="alert alert-warning">
+                    <i class="bi bi-exclamation-triangle me-1"></i>@ViewBag.Advertencia
+                </div>
+            }
+
             <form asp-action="Create" method="post">
                 @Html.AntiForgeryToken()
+                <div asp-validation-summary="ModelOnly" class="text-danger small mb-2"></div>
 
                 <div class="mb-3">
                     <label asp-for="TipoPeriodo" class="form-label fw-semibold">Tipo de período</label>
@@ -33,6 +42,10 @@
                     <label asp-for="FechaFin" class="form-label fw-semibold">Fecha de fin</label>
                     <input asp-for="FechaFin" type="date" class="form-control" />
                     <span asp-validation-for="FechaFin" class="text-danger small"></span>
+                    <div class="form-text">
+                        Se calcula según el tipo: semanal 7 días, quincenal hasta el 15 o el fin de mes,
+                        mensual hasta el fin de mes. Se puede ajustar dentro del rango permitido.
+                    </div>
                 </div>
 
                 <div class="d-flex gap-2 mt-4">
@@ -50,4 +63,41 @@
     @{
         await Html.RenderPartialAsync("_ValidationScriptsPartial");
     }
+    <script>
+        // CDP-PLA-9: el rango de fechas se propone según el tipo de período.
+        (function () {
+            var tipo = document.getElementById('TipoPeriodo');
+            var inicio = document.getElementById('FechaInicio');
+            var fin = document.getElementById('FechaFin');
+            if (!tipo || !inicio || !fin) return;
+
+            function iso(d) {
+                var m = String(d.getMonth() + 1).padStart(2, '0');
+                var dd = String(d.getDate()).padStart(2, '0');
+                return d.getFullYear() + '-' + m + '-' + dd;
+            }
+
+            function calcular() {
+                if (!inicio.value) return;
+                var p = inicio.value.split('-');
+                var d = new Date(+p[0], +p[1] - 1, +p[2]);
+                var f;
+                if (tipo.value === 'Semanal') {
+                    f = new Date(d); f.setDate(d.getDate() + 6);
+                } else if (tipo.value === 'Quincenal') {
+                    f = d.getDate() <= 15
+                        ? new Date(d.getFullYear(), d.getMonth(), Math.min(d.getDate() + 14, 15))
+                        : new Date(d.getFullYear(), d.getMonth() + 1, 0);
+                    if ((f - d) / 86400000 + 1 < 13) { f = new Date(d); f.setDate(d.getDate() + 14); }
+                } else {
+                    f = new Date(d.getFullYear(), d.getMonth() + 1, d.getDate() - 1);
+                }
+                fin.value = iso(f);
+            }
+
+            tipo.addEventListener('change', calcular);
+            inicio.addEventListener('change', calcular);
+            calcular();
+        })();
+    </script>
 }

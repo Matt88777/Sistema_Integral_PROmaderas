@@ -20,5 +20,13 @@ namespace PROmaderas.Abstracciones.LogicaDeNegocio
         /// con bajo stock (Escenario 3).
         /// </summary>
         Task<ReporteInventarioResultadoDTO> GenerarReporteInventario();
+
+        /// <summary>
+        /// CDP-PLA-51 / PLA-52: reporte de planilla en pantalla. <paramref name="idPeriodo"/>
+        /// nulo = todos los períodos. <paramref name="tipoReporte"/>: General o DeduccionesLegales.
+        /// </summary>
+        Task<ReportePlanillaResultadoDTO> GenerarReportePlanilla(int? idPeriodo, string? tipoReporte);
+
+        Task<List<PlanillaPeriodoAD>> ObtenerPeriodosPlanilla();
     }
 }

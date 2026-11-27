@@ -20,5 +20,11 @@ namespace PROmaderas.Abstracciones.Models
         public string? Motivo { get; set; }
         public int? IdProduccion { get; set; }
         public int? IdOrdenCompra { get; set; }
+
+        // CDP-INV-23: número visible de la orden de compra asociada al movimiento.
+        public string? NumeroOrden { get; set; }
+
+        // CDP-INV-18: permite marcar los movimientos de tipos de tarima inactivos.
+        public bool TipoTarimaActivo { get; set; } = true;
     }
 }

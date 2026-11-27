@@ -6,8 +6,9 @@ namespace PROmaderas.Abstracciones.LogicaDeNegocio
         Task<byte[]> GenerarFacturasPdf();
         Task<byte[]> GenerarInventarioExcel();
         Task<byte[]> GenerarInventarioPdf();
-        Task<byte[]> GenerarPlanillaExcel();
-        Task<byte[]> GenerarPlanillaPdf();
+        // CDP-PLA-51 / PLA-52: se exporta el mismo reporte que se ve en pantalla.
+        Task<byte[]> GenerarPlanillaExcel(int? idPeriodo = null, string? tipoReporte = null);
+        Task<byte[]> GenerarPlanillaPdf(int? idPeriodo = null, string? tipoReporte = null);
         Task<byte[]> GenerarVentasExcel(string tipoPeriodo, DateTime fechaInicio, DateTime fechaFin);
         Task<byte[]> GenerarVentasPdf(string tipoPeriodo, DateTime fechaInicio, DateTime fechaFin);
         Task<byte[]> GenerarInventarioExcelAdmin();

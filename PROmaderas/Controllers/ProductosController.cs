@@ -44,8 +44,9 @@ namespace PROmaderas.UI.Controllers
             var modelo = new InventarioConsultaViewModel
             {
                 IdTipoTarima = idTipoTarima,
-                TiposTarima = await _productoLogica.ObtenerTodos(),
-                Existencias = await _productoLogica.ObtenerExistenciasActuales(idTipoTarima),
+                // CDP-INV-18: también se listan los tipos inactivos para poder consultar su historial.
+                TiposTarima = await _productoLogica.ObtenerTodosIncluyendoInactivos(),
+                Existencias = await _productoLogica.ObtenerExistenciasActuales(idTipoTarima, incluirInactivos: true),
                 Movimientos = await _productoLogica.ObtenerHistorialMovimientos(idTipoTarima),
                 ConsultaRealizada = true
             };

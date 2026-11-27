@@ -23,5 +23,34 @@ namespace PROmaderas.UI.Controllers
             ViewBag.Anio = anioSeleccionado;
             return View(resultados);
         }
+
+        // CDP-PLA-38: desglose de los 12 meses del período (diciembre a noviembre).
+        public async Task<IActionResult> Detalle(int idEmpleado, int anio)
+        {
+            var resultado = await _aguinaldoLogica.CalcularEmpleado(idEmpleado, anio);
+            if (resultado == null) return NotFound();
+
+            return View(resultado);
+        }
+
+        // CDP-PLA-39: solo se guarda si no faltan meses en el historial de planilla.
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Guardar(int idEmpleado, int anio, bool desdeDetalle = false)
+        {
+            try
+            {
+                await _aguinaldoLogica.GuardarCalculo(idEmpleado, anio, User.Identity?.Name);
+                TempData["SuccessMessage"] = "Cálculo de aguinaldo guardado correctamente.";
+            }
+            catch (Exception ex) when (ex is InvalidOperationException || ex is ArgumentException)
+            {
+                TempData["ErrorMessage"] = ex.Message;
+            }
+
+            return desdeDetalle
+                ? RedirectToAction(nameof(Detalle), new { idEmpleado, anio })
+                : RedirectToAction(nameof(Index), new { anio });
+        }
     }
 }

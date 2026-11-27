@@ -46,8 +46,11 @@
             <div class="card report-card border-0 bg-dark text-white">
                 <div class="card-body">
                     <h5>Planilla</h5>
-                    <p class="text-muted">Detalle financiero por período.</p>
-                    <a class="btn btn-sm" style="background-color:#c9a03c;color:#1a1a2e;" asp-action="ExportarPlanillaExcel">Excel</a>
+                    <p class="text-muted">Desglose por período y deducciones legales (CCSS y renta).</p>
+                    <a class="btn btn-sm" style="background-color:#c9a03c;color:#1a1a2e;" asp-action="Planilla">
+                        <i class="bi bi-cash-stack me-1"></i>Ver reporte
+                    </a>
+                    <a class="btn btn-sm btn-outline-light" asp-action="ExportarPlanillaExcel">Excel</a>
                     <a class="btn btn-sm btn-outline-light" asp-action="ExportarPlanillaPdf">PDF</a>
                 </div>
             </div>

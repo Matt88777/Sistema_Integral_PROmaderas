@@ -49,17 +49,46 @@ namespace PROmaderas.UI.Controllers
             return File(bytes, "application/pdf", $"Inventario_{DateTime.Now:yyyyMMdd}.pdf");
         }
 
-        public async Task<IActionResult> ExportarPlanillaExcel()
+        // CDP-PLA-51 / PLA-52: reporte de planilla en pantalla (general o deducciones legales),
+        // filtrado por período, con exportación a Excel y PDF del mismo resultado.
+        public async Task<IActionResult> Planilla(int? idPeriodo, string? tipoReporte)
         {
-            var bytes = await _reportesExportLogica.GenerarPlanillaExcel();
-            return File(bytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", $"Planilla_{DateTime.Now:yyyyMMdd}.xlsx");
+            var modelo = new ReportePlanillaViewModel
+            {
+                IdPeriodo = idPeriodo,
+                TipoReporte = TiposReportePlanilla.Normalizar(tipoReporte),
+                Periodos = await _reportesLogica.ObtenerPeriodosPlanilla()
+            };
+
+            try
+            {
+                modelo.Resultado = await _reportesLogica.GenerarReportePlanilla(idPeriodo, tipoReporte);
+            }
+            catch (ArgumentException ex)
+            {
+                modelo.MensajeError = ex.Message;
+            }
+
+            return View(modelo);
         }
 
-        public async Task<IActionResult> ExportarPlanillaPdf()
+        public async Task<IActionResult> ExportarPlanillaExcel(int? idPeriodo, string? tipoReporte)
         {
-            var bytes = await _reportesExportLogica.GenerarPlanillaPdf();
-            return File(bytes, "application/pdf", $"Planilla_{DateTime.Now:yyyyMMdd}.pdf");
+            var bytes = await _reportesExportLogica.GenerarPlanillaExcel(idPeriodo, tipoReporte);
+            return File(bytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                $"{NombreArchivoPlanilla(tipoReporte)}_{DateTime.Now:yyyyMMdd}.xlsx");
         }
+
+        public async Task<IActionResult> ExportarPlanillaPdf(int? idPeriodo, string? tipoReporte)
+        {
+            var bytes = await _reportesExportLogica.GenerarPlanillaPdf(idPeriodo, tipoReporte);
+            return File(bytes, "application/pdf", $"{NombreArchivoPlanilla(tipoReporte)}_{DateTime.Now:yyyyMMdd}.pdf");
+        }
+
+        private static string NombreArchivoPlanilla(string? tipoReporte)
+            => TiposReportePlanilla.Normalizar(tipoReporte) == TiposReportePlanilla.DeduccionesLegales
+                ? "DeduccionesLegales"
+                : "Planilla";
 
         public async Task<IActionResult> Ventas(string? tipoPeriodo, DateTime? fechaInicio, DateTime? fechaFin)
         {

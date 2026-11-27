@@ -1,0 +1,107 @@
+@model PROmaderas.Abstracciones.Models.AguinaldoResultadoAD
+
+@{
+	ViewData["Title"] = "Detalle de aguinaldo";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+	<div>
+		<h2 class="text-white mb-0">Aguinaldo @Model.Anio — @Model.NombreEmpleado</h2>
+		<small class="text-muted">
+			Período laborado: @Model.PeriodoDesde.ToString("dd/MM/yyyy") al @Model.PeriodoHasta.ToString("dd/MM/yyyy")
+			@if (!Model.PeriodoCompleto)
+			{
+				<span class="badge bg-info text-dark ms-1">Proporcional</span>
+			}
+		</small>
+	</div>
+	<a asp-action="Index" asp-route-anio="@Model.Anio" class="btn btn-outline-secondary">
+		<i class="bi bi-arrow-left me-1"></i>Volver
+	</a>
+</div>
+
+@if (TempData["SuccessMessage"] != null)
+{
+	<div class="alert alert-success">@TempData["SuccessMessage"]</div>
+}
+@if (TempData["ErrorMessage"] != null)
+{
+	<div class="alert alert-warning">@TempData["ErrorMessage"]</div>
+}
+
+@if (Model.MesesFaltantes.Any())
+{
+	<div class="alert alert-danger">
+		<i class="bi bi-exclamation-octagon me-1"></i>
+		Faltan planillas de: <strong>@string.Join(", ", Model.MesesFaltantes)</strong>.
+		El cálculo no se puede guardar hasta completar el historial.
+	</div>
+}
+
+<div class="table-responsive">
+	<table class="table table-dark table-hover align-middle">
+		<thead>
+			<tr>
+				<th>Mes</th>
+				<th class="text-center">Planillas</th>
+				<th class="text-end">Salario bruto</th>
+				<th>Estado</th>
+			</tr>
+		</thead>
+		<tbody>
+			@foreach (var m in Model.Meses)
+			{
+				<tr class="@(m.Esperado ? "" : "text-muted")">
+					<td>@m.Nombre</td>
+					<td class="text-center">@m.CantidadPlanillas</td>
+					<td class="text-end">@m.SalarioBruto.ToString("C2")</td>
+					<td>
+						@if (!m.Esperado)
+						{
+							<span class="badge bg-secondary">No laborado</span>
+						}
+						else if (m.CantidadPlanillas == 0)
+						{
+							<span class="badge bg-danger">Sin planilla</span>
+						}
+						else
+						{
+							<span class="badge bg-success">Registrado</span>
+						}
+					</td>
+				</tr>
+			}
+		</tbody>
+		<tfoot>
+			<tr class="fw-bold">
+				<td>Total del período</td>
+				<td class="text-center">@Model.Meses.Sum(m => m.CantidadPlanillas)</td>
+				<td class="text-end">@Model.TotalSalarioBruto.ToString("C2")</td>
+				<td></td>
+			</tr>
+			<tr class="fw-bold" style="color:#c9a03c;">
+				<td>Aguinaldo (total ÷ 12)</td>
+				<td></td>
+				<td class="text-end">@Model.MontoAguinaldo.ToString("C2")</td>
+				<td></td>
+			</tr>
+		</tfoot>
+	</table>
+</div>
+
+<form asp-action="Guardar" method="post" class="mt-3">
+	@Html.AntiForgeryToken()
+	<input type="hidden" name="idEmpleado" value="@Model.IdEmpleado" />
+	<input type="hidden" name="anio" value="@Model.Anio" />
+	<input type="hidden" name="desdeDetalle" value="true" />
+	<button type="submit" class="btn btn-warning fw-bold" @(Model.HistorialCompleto ? "" : "disabled")>
+		<i class="bi bi-save me-1"></i>Guardar cálculo
+	</button>
+	@if (Model.CalculoGuardado != null)
+	{
+		<small class="text-muted ms-2">
+			Último guardado: @Model.CalculoGuardado.FechaCalculo.ToString("dd/MM/yyyy HH:mm")
+			por @(Model.CalculoGuardado.UsuarioResponsable ?? "—")
+		</small>
+	}
+</form>
