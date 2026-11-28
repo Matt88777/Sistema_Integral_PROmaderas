@@ -137,13 +137,14 @@
                                 {
                                     <span class="badge" style="background:#374151;color:#fff">@f.Estado</span>
                                 }
+                            </td>
                                <td class="text-center" style="white-space:nowrap;">
                                 
                                    <a asp-action="Details" asp-route-id="@f.Id"
        class="btn btn-sm btn-accion-ver" title="Ver detalles">
         <i class="bi bi-eye"></i>
     </a>
-                                    @if (f.Activa && (User.IsInRole(Roles.Administrador) || User.IsInRole(Roles.Contador)))
+                                    @if (f.Activa && f.Estado != EstadosFactura.Pagada && (User.IsInRole(Roles.Administrador) || User.IsInRole(Roles.Contador)))
                                     {
                                         <a asp-action="CambiarEstado" asp-route-id="@f.Id"
                                            class="btn btn-sm btn-accion-historial" title="Cambiar estado">

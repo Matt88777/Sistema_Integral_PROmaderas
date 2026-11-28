@@ -74,14 +74,20 @@ namespace PROmaderas.UI.Controllers
 
             return View(cliente);
         }
-        public async Task<IActionResult> Edit(int? id)
+                public async Task<IActionResult> Edit(int? id)
         {
             if (id == null)
-                return NotFound();
+            {
+                TempData["Error"] = "Debe indicar el cliente que desea editar.";
+                return RedirectToAction(nameof(Index));
+            }
 
             var cliente = await _clienteLogica.ObtenerPorId(id.Value);
             if (cliente == null)
-                return NotFound();
+            {
+                TempData["Error"] = $"El cliente con ID {id} no existe o fue eliminado.";
+                return RedirectToAction(nameof(Index));
+            }
 
             return View(cliente);
         }
@@ -95,6 +101,14 @@ namespace PROmaderas.UI.Controllers
                 cliente.PorcentajeExoneracion = 0;
 
             ModelState.Remove(nameof(ClienteAD.PorcentajeExoneracion));
+
+            if (id != cliente.Id || !await _clienteLogica.Existe(id))
+            {
+                TempData["Error"] = $"El cliente con ID {id} no existe o fue eliminado.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            if (ModelState.IsValid)
             {
                 try
                 {

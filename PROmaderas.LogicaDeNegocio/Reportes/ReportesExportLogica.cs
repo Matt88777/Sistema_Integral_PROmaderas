@@ -766,5 +766,200 @@ namespace PROmaderas.LogicaDeNegocio.Reportes
 
             return document.GeneratePdf();
         }
+        // ── CDP-REP-10: reporte individual por empleado ────────────────────────
+        // Misma regla que la pantalla: solo empleados activos.
+        private async Task<ReporteEmpleadoResultadoDTO> ArmarReporteEmpleado(int idEmpleado)
+        {
+            var empleado = await _reportesRepositorio.ObtenerEmpleadoPorId(idEmpleado)
+                ?? throw new ArgumentException("El empleado seleccionado no existe.");
+
+            if (empleado.Estado != true)
+                throw new ArgumentException("Solo se puede generar el reporte de empleados activos.");
+
+            return new ReporteEmpleadoResultadoDTO
+            {
+                Empleado = empleado,
+                NombrePuesto = await _reportesRepositorio.ObtenerNombrePuesto(empleado.IdPuesto),
+                Detalles = await _reportesRepositorio.ObtenerPlanillaDetallesPorEmpleado(idEmpleado)
+            };
+        }
+
+        public async Task<byte[]> GenerarEmpleadoExcel(int idEmpleado)
+        {
+            var r = await ArmarReporteEmpleado(idEmpleado);
+            var e = r.Empleado;
+
+            using var workbook = new XLWorkbook();
+            var ws = workbook.Worksheets.Add("Planilla empleado");
+
+            ws.Cell(1, 1).Value = "Reporte individual de planilla";
+            ws.Cell(1, 1).Style.Font.Bold = true;
+            ws.Cell(1, 1).Style.Font.FontSize = 14;
+
+            ws.Cell(3, 1).Value = "Empleado:"; ws.Cell(3, 2).Value = r.NombreCompleto;
+            ws.Cell(4, 1).Value = "Cédula:"; ws.Cell(4, 2).Value = e.Cedula ?? "";
+            ws.Cell(5, 1).Value = "Puesto:"; ws.Cell(5, 2).Value = r.NombrePuesto ?? "";
+            ws.Cell(6, 1).Value = "Departamento:"; ws.Cell(6, 2).Value = e.Departamento ?? "";
+            ws.Cell(7, 1).Value = "Fecha ingreso:"; ws.Cell(7, 2).Value = e.FechaIngreso?.ToString("dd/MM/yyyy") ?? "";
+            ws.Cell(8, 1).Value = "Salario base:"; ws.Cell(8, 2).Value = e.SalarioBase ?? 0;
+            ws.Cell(9, 1).Value = "Tipo de pago:"; ws.Cell(9, 2).Value = e.TipoPago ?? "";
+            ws.Cell(10, 1).Value = "Jornada:"; ws.Cell(10, 2).Value = e.JornadaLaboral ?? "";
+            ws.Cell(11, 1).Value = "Generado:"; ws.Cell(11, 2).Value = DateTime.Now.ToString("dd/MM/yyyy HH:mm");
+            ws.Range(3, 1, 11, 1).Style.Font.Bold = true;
+            ws.Cell(8, 2).Style.NumberFormat.Format = "₡#,##0.00";
+
+            string[] encabezados =
+            {
+                "Período", "Salario Base", "Horas Extra", "Monto Horas Extra", "Salario Bruto",
+                "CCSS", "Renta", "Ded. Internas", "Total Deducciones", "Salario Neto"
+            };
+
+            const int filaEncabezado = 13;
+            for (int i = 0; i < encabezados.Length; i++)
+            {
+                ws.Cell(filaEncabezado, i + 1).Value = encabezados[i];
+                ws.Cell(filaEncabezado, i + 1).Style.Font.Bold = true;
+            }
+
+            int row = filaEncabezado + 1;
+
+            if (!r.HayDatos)
+            {
+                ws.Cell(row, 1).Value = "El empleado no tiene registros de planilla.";
+                row++;
+            }
+            else
+            {
+                foreach (var d in r.Detalles)
+                {
+                    ws.Cell(row, 1).Value = TextoPeriodo(d);
+                    ws.Cell(row, 2).Value = d.SalarioBase;
+                    ws.Cell(row, 3).Value = d.HorasExtra;
+                    ws.Cell(row, 4).Value = d.MontoHorasExtra;
+                    ws.Cell(row, 5).Value = d.SalarioBruto;
+                    ws.Cell(row, 6).Value = d.DeduccionCCSS;
+                    ws.Cell(row, 7).Value = d.DeduccionRenta;
+                    ws.Cell(row, 8).Value = d.DeduccionesInternas;
+                    ws.Cell(row, 9).Value = d.TotalDeducciones;
+                    ws.Cell(row, 10).Value = d.SalarioNeto;
+                    row++;
+                }
+
+                ws.Cell(row, 1).Value = "TOTALES";
+                ws.Cell(row, 4).Value = r.TotalMontoHorasExtra;
+                ws.Cell(row, 5).Value = r.TotalBruto;
+                ws.Cell(row, 6).Value = r.TotalCCSS;
+                ws.Cell(row, 7).Value = r.TotalRenta;
+                ws.Cell(row, 8).Value = r.TotalDeduccionesInternas;
+                ws.Cell(row, 9).Value = r.TotalDeducciones;
+                ws.Cell(row, 10).Value = r.TotalNeto;
+                ws.Row(row).Style.Font.Bold = true;
+
+                ws.Range(filaEncabezado + 1, 2, row, 2).Style.NumberFormat.Format = "₡#,##0.00";
+                ws.Range(filaEncabezado + 1, 4, row, 10).Style.NumberFormat.Format = "₡#,##0.00";
+            }
+
+            ws.Columns().AdjustToContents();
+
+            using var stream = new MemoryStream();
+            workbook.SaveAs(stream);
+            return stream.ToArray();
+        }
+
+        public async Task<byte[]> GenerarEmpleadoPdf(int idEmpleado)
+        {
+            var r = await ArmarReporteEmpleado(idEmpleado);
+            var e = r.Empleado;
+
+            var document = PdfDocument.Create(container =>
+            {
+                container.Page(page =>
+                {
+                    page.Size(QuestPDF.Helpers.PageSizes.A4.Landscape());
+                    page.Margin(30);
+                    page.DefaultTextStyle(x => x.FontSize(9));
+
+                    page.Header().Column(col =>
+                    {
+                        col.Item().Text("Reporte individual de planilla").FontSize(18).Bold();
+                        col.Item().PaddingTop(5).Row(fila =>
+                        {
+                            fila.RelativeItem().Column(c =>
+                            {
+                                c.Item().Text(t => { t.Span("Empleado: ").Bold(); t.Span(r.NombreCompleto); });
+                                c.Item().Text(t => { t.Span("Cédula: ").Bold(); t.Span(e.Cedula ?? "—"); });
+                                c.Item().Text(t => { t.Span("Puesto: ").Bold(); t.Span(r.NombrePuesto ?? "—"); });
+                                c.Item().Text(t => { t.Span("Departamento: ").Bold(); t.Span(e.Departamento ?? "—"); });
+                            });
+                            fila.RelativeItem().Column(c =>
+                            {
+                                c.Item().Text(t => { t.Span("Fecha de ingreso: ").Bold(); t.Span(e.FechaIngreso?.ToString("dd/MM/yyyy") ?? "—"); });
+                                c.Item().Text(t => { t.Span("Salario base: ").Bold(); t.Span($"₡{e.SalarioBase ?? 0:N2}"); });
+                                c.Item().Text(t => { t.Span("Tipo de pago: ").Bold(); t.Span(e.TipoPago ?? "—"); });
+                                c.Item().Text(t => { t.Span("Jornada: ").Bold(); t.Span(e.JornadaLaboral ?? "—"); });
+                            });
+                        });
+                    });
+
+                    page.Content().PaddingTop(15).Column(col =>
+                    {
+                        if (!r.HayDatos)
+                        {
+                            col.Item().Text("El empleado no tiene registros de planilla.").Italic();
+                            return;
+                        }
+
+                        col.Item().Table(table =>
+                        {
+                            table.ColumnsDefinition(c =>
+                            {
+                                c.RelativeColumn(3);
+                                c.RelativeColumn(2);
+                                c.RelativeColumn(2);
+                                c.RelativeColumn(2);
+                                c.RelativeColumn(2);
+                                c.RelativeColumn(2);
+                                c.RelativeColumn(2);
+                                c.RelativeColumn(2);
+                            });
+                            table.Header(h =>
+                            {
+                                h.Cell().Element(CellStyle).Text("Período").Bold();
+                                h.Cell().Element(CellStyle).Text("Monto H. Extra").Bold();
+                                h.Cell().Element(CellStyle).Text("Bruto").Bold();
+                                h.Cell().Element(CellStyle).Text("CCSS").Bold();
+                                h.Cell().Element(CellStyle).Text("Renta").Bold();
+                                h.Cell().Element(CellStyle).Text("Ded. internas").Bold();
+                                h.Cell().Element(CellStyle).Text("Total ded.").Bold();
+                                h.Cell().Element(CellStyle).Text("Neto").Bold();
+                            });
+                            foreach (var d in r.Detalles)
+                            {
+                                table.Cell().Element(CellStyle).Text(TextoPeriodo(d));
+                                table.Cell().Element(CellStyle).Text($"₡{d.MontoHorasExtra:N2}");
+                                table.Cell().Element(CellStyle).Text($"₡{d.SalarioBruto:N2}");
+                                table.Cell().Element(CellStyle).Text($"₡{d.DeduccionCCSS:N2}");
+                                table.Cell().Element(CellStyle).Text($"₡{d.DeduccionRenta:N2}");
+                                table.Cell().Element(CellStyle).Text($"₡{d.DeduccionesInternas:N2}");
+                                table.Cell().Element(CellStyle).Text($"₡{d.TotalDeducciones:N2}");
+                                table.Cell().Element(CellStyle).Text($"₡{d.SalarioNeto:N2}");
+                            }
+                            table.Cell().Element(CellStyle).Text("TOTALES").Bold();
+                            table.Cell().Element(CellStyle).Text($"₡{r.TotalMontoHorasExtra:N2}").Bold();
+                            table.Cell().Element(CellStyle).Text($"₡{r.TotalBruto:N2}").Bold();
+                            table.Cell().Element(CellStyle).Text($"₡{r.TotalCCSS:N2}").Bold();
+                            table.Cell().Element(CellStyle).Text($"₡{r.TotalRenta:N2}").Bold();
+                            table.Cell().Element(CellStyle).Text($"₡{r.TotalDeduccionesInternas:N2}").Bold();
+                            table.Cell().Element(CellStyle).Text($"₡{r.TotalDeducciones:N2}").Bold();
+                            table.Cell().Element(CellStyle).Text($"₡{r.TotalNeto:N2}").Bold();
+                        });
+                    });
+
+                    page.Footer().AlignCenter().Text($"PROmaderas — {DateTime.Now:dd/MM/yyyy HH:mm}");
+                });
+            });
+
+            return document.GeneratePdf();
+        }
     }
 }

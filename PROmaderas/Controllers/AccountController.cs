@@ -8,6 +8,7 @@ using PROmaderas.AccesoADatos;
 using PROmaderas.AccesoADatos.Seguridad;
 using PROmaderas.UI.Models;
 using PROmaderas.UI.Services;
+using PROmaderas.Abstracciones.LogicaDeNegocio;
 using System.Linq;
 using Microsoft.EntityFrameworkCore;
 
@@ -20,19 +21,22 @@ namespace PROmaderas.UI.Controllers
         private readonly Contexto _contexto;
         private readonly IMailStore _mailStore;
         private readonly ApplicationDbContext _identityContext;
+        private readonly IEmpleadoLogica _empleadoLogica;
 
         public AccountController(
             UserManager<UsuarioIdentity> userManager,
             SignInManager<UsuarioIdentity> signInManager,
             Contexto contexto,
             ApplicationDbContext identityContext,
-            IMailStore mailStore)
+            IMailStore mailStore,
+            IEmpleadoLogica empleadoLogica)
         {
             _userManager = userManager;
             _signInManager = signInManager;
             _contexto = contexto;
             _identityContext = identityContext;
             _mailStore = mailStore;
+            _empleadoLogica = empleadoLogica;
         }
 
         // ── LOGIN ──────────────────────────────────────────────────────────
@@ -64,6 +68,18 @@ namespace PROmaderas.UI.Controllers
             {
                 ModelState.AddModelError("", "Usuario o contraseña incorrectos.");
                 return View(model);
+            }
+
+            if (user.IdEmpleado.HasValue)
+            {
+                var empleados = await _empleadoLogica.ObtenerTodos();
+                var empleado = empleados.FirstOrDefault(e => e.IdEmpleado == user.IdEmpleado);
+
+                if (empleado is null || empleado.Estado != true)
+                {
+                    ModelState.AddModelError("", "Tu usuario está inactivo. Contacta al Administrador del sistema.");
+                    return View(model);
+                }
             }
 
             var result = await _signInManager.PasswordSignInAsync(user, model.Password, model.RememberMe, false);
@@ -217,8 +233,8 @@ namespace PROmaderas.UI.Controllers
             var usuario = await _userManager.FindByEmailAsync(model.Email);
             if (usuario == null)
             {
-                TempData["Mensaje"] = "Si el correo está registrado, recibirás un enlace para restablecer tu contraseña.";
-                return RedirectToAction(nameof(ForgotPassword));
+                ModelState.AddModelError(nameof(model.Email), "No existe ninguna cuenta registrada con este correo.");
+                return View(model);
             }
 
             var token = await _userManager.GeneratePasswordResetTokenAsync(usuario);
@@ -234,7 +250,9 @@ namespace PROmaderas.UI.Controllers
                 ActionUrl = resetUrl
             });
 
-            TempData["ResetUrl"] = resetUrl;
+            if (HttpContext.RequestServices.GetRequiredService<IWebHostEnvironment>().IsDevelopment())
+                TempData["ResetUrl"] = resetUrl;
+            TempData["Mensaje"] = "Se generó el enlace de restablecimiento y se envió a tu correo.";
             return RedirectToAction(nameof(ForgotPassword));
         }
 

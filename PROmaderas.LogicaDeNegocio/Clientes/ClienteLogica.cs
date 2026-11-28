@@ -4,11 +4,11 @@ using PROmaderas.Abstracciones.Models;
 
 namespace PROmaderas.LogicaDeNegocio.Clientes
 {
-    public class EmpleadosLogica : IClienteLogica
+    public class ClienteLogica : IClienteLogica
     {
         private readonly IClienteRepositorio _repositorio;
 
-        public EmpleadosLogica(IClienteRepositorio repositorio)
+        public ClienteLogica(IClienteRepositorio repositorio)
         {
             _repositorio = repositorio;
         }

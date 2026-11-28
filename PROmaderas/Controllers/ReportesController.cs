@@ -89,6 +89,56 @@ namespace PROmaderas.UI.Controllers
             => TiposReportePlanilla.Normalizar(tipoReporte) == TiposReportePlanilla.DeduccionesLegales
                 ? "DeduccionesLegales"
                 : "Planilla";
+        // CDP-REP-10: reporte individual de planilla por empleado activo.
+        public async Task<IActionResult> Empleado(int? idEmpleado)
+        {
+            var modelo = new ReporteEmpleadoViewModel
+            {
+                IdEmpleado = idEmpleado,
+                Empleados = await _reportesLogica.ObtenerEmpleadosActivos()
+            };
+
+            try
+            {
+                modelo.Resultado = await _reportesLogica.GenerarReporteEmpleado(idEmpleado);
+            }
+            catch (ArgumentException ex)
+            {
+                modelo.MensajeError = ex.Message;
+            }
+
+            return View(modelo);
+        }
+
+        public async Task<IActionResult> ExportarEmpleadoExcel(int idEmpleado)
+        {
+            try
+            {
+                var bytes = await _reportesExportLogica.GenerarEmpleadoExcel(idEmpleado);
+                return File(bytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    $"PlanillaEmpleado_{idEmpleado}_{DateTime.Now:yyyyMMdd}.xlsx");
+            }
+            catch (ArgumentException ex)
+            {
+                TempData["Error"] = ex.Message;
+                return RedirectToAction(nameof(Empleado));
+            }
+        }
+
+        public async Task<IActionResult> ExportarEmpleadoPdf(int idEmpleado)
+        {
+            try
+            {
+                var bytes = await _reportesExportLogica.GenerarEmpleadoPdf(idEmpleado);
+                return File(bytes, "application/pdf",
+                    $"PlanillaEmpleado_{idEmpleado}_{DateTime.Now:yyyyMMdd}.pdf");
+            }
+            catch (ArgumentException ex)
+            {
+                TempData["Error"] = ex.Message;
+                return RedirectToAction(nameof(Empleado));
+            }
+        }
 
         public async Task<IActionResult> Ventas(string? tipoPeriodo, DateTime? fechaInicio, DateTime? fechaFin)
         {

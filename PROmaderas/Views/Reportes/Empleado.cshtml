@@ -1,0 +1,149 @@
+﻿@model PROmaderas.UI.Models.ReporteEmpleadoViewModel
+@{
+    ViewData["Title"] = "Reporte por empleado";
+    var r = Model.Resultado;
+}
+
+<div class="container mt-4">
+    <div class="row mb-3 align-items-center">
+        <div class="col">
+            <h2><i class="bi bi-person-lines-fill me-2" style="color:#c9a03c"></i>Planilla por empleado</h2>
+        </div>
+        <div class="col-auto">
+            <a asp-action="Index" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left me-1"></i>Volver a reportes
+            </a>
+        </div>
+    </div>
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show">
+            <i class="bi bi-exclamation-triangle me-1"></i>@TempData["Error"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+    @if (!string.IsNullOrWhiteSpace(Model.MensajeError))
+    {
+        <div class="alert alert-danger">
+            <i class="bi bi-exclamation-triangle me-1"></i>@Model.MensajeError
+        </div>
+    }
+
+    <form method="get" asp-action="Empleado" class="card card-body border-0 shadow-sm mb-4"
+          style="background:rgba(255,255,255,0.05);border:1px solid rgba(201,168,76,0.2)!important;">
+        <div class="row g-3 align-items-end">
+            <div class="col-md-6">
+                <label class="form-label fw-semibold text-white mb-1">Empleado activo</label>
+                <select name="idEmpleado" class="form-select" required>
+                    <option value="">— Seleccionar empleado —</option>
+                    @foreach (var e in Model.Empleados)
+                    {
+                        <option value="@e.IdEmpleado" selected="@(Model.IdEmpleado == e.IdEmpleado)">
+                            @e.Nombre @(e.PrimerApellido == "General" ? "" : e.PrimerApellido) — @e.Cedula
+                        </option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-3">
+                <button type="submit" class="btn btn-warning fw-bold w-100">
+                    <i class="bi bi-search me-1"></i>Consultar
+                </button>
+            </div>
+        </div>
+    </form>
+
+    @if (!Model.Empleados.Any())
+    {
+        <div class="alert alert-info">
+            <i class="bi bi-info-circle me-1"></i>No hay empleados activos registrados.
+        </div>
+    }
+
+    @if (r != null)
+    {
+        var e = r.Empleado;
+
+        <div class="card mb-4">
+            <div class="card-header fw-bold d-flex justify-content-between align-items-center"
+                 style="background-color:#c9a03c;color:#fff;">
+                <span><i class="bi bi-person-badge me-1"></i>@r.NombreCompleto</span>
+                <span>
+                    <a asp-action="ExportarEmpleadoExcel" asp-route-idEmpleado="@e.IdEmpleado"
+                       class="btn btn-sm btn-light"><i class="bi bi-file-earmark-excel me-1"></i>Excel</a>
+                    <a asp-action="ExportarEmpleadoPdf" asp-route-idEmpleado="@e.IdEmpleado"
+                       class="btn btn-sm btn-light"><i class="bi bi-file-earmark-pdf me-1"></i>PDF</a>
+                </span>
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-3"><div class="small text-muted">Cédula</div><strong>@(e.Cedula ?? "—")</strong></div>
+                    <div class="col-md-3"><div class="small text-muted">Puesto</div><strong>@(r.NombrePuesto ?? "—")</strong></div>
+                    <div class="col-md-3"><div class="small text-muted">Departamento</div><strong>@(e.Departamento ?? "—")</strong></div>
+                    <div class="col-md-3"><div class="small text-muted">Fecha de ingreso</div><strong>@(e.FechaIngreso?.ToString("dd/MM/yyyy") ?? "—")</strong></div>
+                    <div class="col-md-3"><div class="small text-muted">Salario base</div><strong>₡@((e.SalarioBase ?? 0).ToString("N2"))</strong></div>
+                    <div class="col-md-3"><div class="small text-muted">Tipo de pago</div><strong>@(e.TipoPago ?? "—")</strong></div>
+                    <div class="col-md-3"><div class="small text-muted">Jornada</div><strong>@(e.JornadaLaboral ?? "—")</strong></div>
+                    <div class="col-md-3"><div class="small text-muted">Estado</div><span class="badge bg-success">Activo</span></div>
+                </div>
+            </div>
+        </div>
+
+        @if (!r.HayDatos)
+        {
+            <div class="alert alert-info">
+                <i class="bi bi-info-circle me-1"></i>El empleado no tiene registros de planilla.
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-striped table-hover align-middle">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>Período</th>
+                            <th class="text-end">Salario base</th>
+                            <th class="text-end">Horas extra</th>
+                            <th class="text-end">Monto H. extra</th>
+                            <th class="text-end">Bruto</th>
+                            <th class="text-end">CCSS</th>
+                            <th class="text-end">Renta</th>
+                            <th class="text-end">Ded. internas</th>
+                            <th class="text-end">Total ded.</th>
+                            <th class="text-end">Neto</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var d in r.Detalles)
+                        {
+                            <tr>
+                                <td>@d.Periodo?.FechaInicio.ToString("dd/MM/yyyy") - @d.Periodo?.FechaFin.ToString("dd/MM/yyyy")</td>
+                                <td class="text-end">₡@d.SalarioBase.ToString("N2")</td>
+                                <td class="text-end">@d.HorasExtra.ToString("N2")</td>
+                                <td class="text-end">₡@d.MontoHorasExtra.ToString("N2")</td>
+                                <td class="text-end">₡@d.SalarioBruto.ToString("N2")</td>
+                                <td class="text-end">₡@d.DeduccionCCSS.ToString("N2")</td>
+                                <td class="text-end">₡@d.DeduccionRenta.ToString("N2")</td>
+                                <td class="text-end">₡@d.DeduccionesInternas.ToString("N2")</td>
+                                <td class="text-end">₡@d.TotalDeducciones.ToString("N2")</td>
+                                <td class="text-end fw-bold">₡@d.SalarioNeto.ToString("N2")</td>
+                            </tr>
+                        }
+                    </tbody>
+                    <tfoot>
+                        <tr class="fw-bold" style="background-color:#c9a03c;color:#1a1a1a;">
+                            <td colspan="3">TOTALES</td>
+                            <td class="text-end">₡@r.TotalMontoHorasExtra.ToString("N2")</td>
+                            <td class="text-end">₡@r.TotalBruto.ToString("N2")</td>
+                            <td class="text-end">₡@r.TotalCCSS.ToString("N2")</td>
+                            <td class="text-end">₡@r.TotalRenta.ToString("N2")</td>
+                            <td class="text-end">₡@r.TotalDeduccionesInternas.ToString("N2")</td>
+                            <td class="text-end">₡@r.TotalDeducciones.ToString("N2")</td>
+                            <td class="text-end">₡@r.TotalNeto.ToString("N2")</td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        }
+    }
+</div>

@@ -5,11 +5,11 @@ using PROmaderas.AccesoADatos.Auditoria;
 
 namespace PROmaderas.AccesoADatos.Clientes
 {
-    public class EmpleadoRepositorio : IClienteRepositorio
+    public class ClienteRepositorio : IClienteRepositorio
     {
         private readonly Contexto _contexto;
 
-        public EmpleadoRepositorio(Contexto contexto)
+        public ClienteRepositorio(Contexto contexto)
         {
             _contexto = contexto;
         }
@@ -60,6 +60,11 @@ namespace PROmaderas.AccesoADatos.Clientes
                 cliente.PorcentajeExoneracion
             };
 
+            if (existente is null)
+                throw new ArgumentException($"El cliente con ID {cliente.Id} no existe.");
+
+            cliente.Estado = existente.Estado;
+            cliente.FechaCreacion = existente.FechaCreacion;
             _contexto.Clientes.Update(cliente);
             _contexto.Bitacoras.Add(ConstructorBitacora.Construir(
                 "Cliente",
@@ -147,8 +152,9 @@ namespace PROmaderas.AccesoADatos.Clientes
 
             if (!string.IsNullOrWhiteSpace(filtro))
                 query = query.Where(c => c.Nombre.Contains(filtro)
-                                      || c.Cedula.Contains(filtro)
-                                      || (c.Correo != null && c.Correo.Contains(filtro)));
+                      || c.Cedula.Contains(filtro)
+                      || (c.Correo != null && c.Correo.Contains(filtro))
+                      || (c.Telefono != null && c.Telefono.Contains(filtro)));
 
             if (filtroEstado.HasValue)
                 query = query.Where(c => c.Estado == filtroEstado.Value);

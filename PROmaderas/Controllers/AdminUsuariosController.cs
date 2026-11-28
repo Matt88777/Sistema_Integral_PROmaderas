@@ -136,7 +136,8 @@ public class AdminUsuariosController : Controller
             Email = model.Email,
             PhoneNumber = model.Telefono,
             NombreCompleto = model.Nombre,
-            EmailConfirmed = true
+            EmailConfirmed = true,
+            IdEmpleado = model.IdEmpleado
         };
 
         var resultadoCreacion = await _userManager.CreateAsync(usuario);

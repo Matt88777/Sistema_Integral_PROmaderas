@@ -26,6 +26,7 @@ namespace PROmaderas.Abstracciones.Models
         [Display(Name = "Correo Electrónico")]
         public string? Correo { get; set; }
 
+        [Required(ErrorMessage = "El teléfono es requerido")]
         [StringLength(20)]
         [RegularExpression(@"^\+?\d{7,15}$", ErrorMessage = "Teléfono inválido")]
         [Display(Name = "Teléfono")]

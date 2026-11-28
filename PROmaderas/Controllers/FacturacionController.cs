@@ -87,6 +87,14 @@ namespace PROmaderas.UI.Controllers
             var oc = await _logica.ObtenerPedidoParaFacturar(vm.PedidoId);
             if (oc == null)
                 ModelState.AddModelError("PedidoId", "La orden no existe.");
+            else
+            {
+                if (oc.Cliente == null || !oc.Cliente.Estado)
+                    ModelState.AddModelError("", "No se puede facturar: el cliente de esta orden está inactivo.");
+
+                if (!oc.Activa || oc.Estado == "Cancelada")
+                    ModelState.AddModelError("", "No se puede facturar: la orden no está activa o fue cancelada.");
+            }
 
             if (!ModelState.IsValid)
             {
@@ -128,6 +136,12 @@ namespace PROmaderas.UI.Controllers
                 ViewBag.MotivoAnulacion = await _logica.ObtenerMotivoAnulacion(id);
 
             return View(factura);
+
+            if (factura.Estado == EstadosFactura.Pagada || !factura.Activa)
+            {
+                TempData["Error"] = "No se puede cambiar el estado de una factura Pagada o anulada.";
+                return RedirectToAction(nameof(Details), new { id });
+            }
         }
 
         // FAC-HU-003: el Contador cambia el estado de una factura (Emitida <-> Pendiente de Pago).

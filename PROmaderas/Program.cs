@@ -72,6 +72,20 @@ builder.Services.AddIdentity<UsuarioIdentity, IdentityRole>(options =>
 .AddDefaultTokenProviders()
 .AddEntityFrameworkStores<ApplicationDbContext>();
 
+builder.Services.ConfigureApplicationCookie(options =>
+{
+    options.LoginPath = "/Account/Login";
+    options.LogoutPath = "/Account/Logout";
+    options.AccessDeniedPath = "/Account/AccessDenied";
+    options.ExpireTimeSpan = TimeSpan.FromMinutes(30);
+    options.SlidingExpiration = true;
+});
+
+builder.Services.Configure<SecurityStampValidatorOptions>(options =>
+{
+    options.ValidationInterval = TimeSpan.FromMinutes(1);
+});
+
 builder.Services.AddAuthorization();
 
 // Tu contexto original para tus repositorios personalizados (lo puedes dejar)
@@ -89,9 +103,9 @@ builder.Services.AddScoped<IReportesRepositorio, ReportesRepositorio>();
 builder.Services.AddScoped<IReportesExportLogica, ReportesExportLogica>();
 
 
-builder.Services.AddScoped<IClienteRepositorio, PROmaderas.AccesoADatos.Clientes.EmpleadoRepositorio>();
+builder.Services.AddScoped<IClienteRepositorio, PROmaderas.AccesoADatos.Clientes.ClienteRepositorio>();
 
-builder.Services.AddScoped<IClienteLogica, EmpleadosLogica>();
+builder.Services.AddScoped<IClienteLogica, PROmaderas.LogicaDeNegocio.Clientes.ClienteLogica>();
 
 builder.Services.AddScoped<PROmaderas.AccesoADatos.Empleados.EmpleadoRepositorio>();
 

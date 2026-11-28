@@ -86,5 +86,29 @@ namespace PROmaderas.LogicaDeNegocio.Reportes
                 Movimientos = movimientos
             };
         }
+        // CDP-REP-10: reporte individual por empleado (solo empleados activos).
+        public async Task<ReporteEmpleadoResultadoDTO?> GenerarReporteEmpleado(int? idEmpleado)
+        {
+            if (!idEmpleado.HasValue)
+                return null;
+
+            var empleado = await _reportesRepositorio.ObtenerEmpleadoPorId(idEmpleado.Value);
+
+            if (empleado == null)
+                throw new ArgumentException("El empleado seleccionado no existe.");
+
+            if (empleado.Estado != true)
+                throw new ArgumentException("Solo se puede generar el reporte de empleados activos.");
+
+            return new ReporteEmpleadoResultadoDTO
+            {
+                Empleado = empleado,
+                NombrePuesto = await _reportesRepositorio.ObtenerNombrePuesto(empleado.IdPuesto),
+                Detalles = await _reportesRepositorio.ObtenerPlanillaDetallesPorEmpleado(idEmpleado.Value)
+            };
+        }
+
+        public Task<List<EmpleadoAD>> ObtenerEmpleadosActivos()
+            => _reportesRepositorio.ObtenerEmpleadosActivos();
     }
 }

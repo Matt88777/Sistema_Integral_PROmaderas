@@ -222,6 +222,7 @@ namespace PROmaderas.AccesoADatos.Facturacion
             return await _contexto.Pedidos
                 .Include(p => p.Cliente)
                 .Where(p => p.Activa && p.Estado != "Cancelada"
+                && p.Cliente != null && p.Cliente.Estado
                          && !idsYaFacturados.Contains(p.Id))
                 .OrderByDescending(p => p.Fecha)
                 .ToListAsync();

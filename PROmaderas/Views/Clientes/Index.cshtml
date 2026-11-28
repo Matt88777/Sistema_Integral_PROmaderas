@@ -34,9 +34,11 @@
 
     <form method="get" class="row g-2 mb-4">
         <div class="col-md-5" style="position:relative;">
-            <input type="text" name="filtro" class="form-control"
-                   placeholder="Buscar por nombre, cédula o correo..."
+            <input type="text" name="filtro" id="busquedaClientes" class="form-control"
+                   placeholder="Buscar por nombre, cédula, correo o teléfono..."
                    value="@ViewBag.Filtro" autocomplete="off" />
+            <ul id="sugerenciasClientes" class="list-group position-absolute w-100 shadow"
+                style="z-index:1000; display:none; max-height:250px; overflow-y:auto;"></ul>
         </div>
         @{
             bool? filtroEstadoVal = ViewBag.FiltroEstado as bool?;

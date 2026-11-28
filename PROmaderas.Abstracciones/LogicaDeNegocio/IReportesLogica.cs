@@ -28,5 +28,13 @@ namespace PROmaderas.Abstracciones.LogicaDeNegocio
         Task<ReportePlanillaResultadoDTO> GenerarReportePlanilla(int? idPeriodo, string? tipoReporte);
 
         Task<List<PlanillaPeriodoAD>> ObtenerPeriodosPlanilla();
+
+        /// <summary>
+        /// CDP-REP-10: reporte individual de planilla. Devuelve null si no se eligió empleado.
+        /// Lanza ArgumentException si el empleado no existe o está inactivo.
+        /// </summary>
+        Task<ReporteEmpleadoResultadoDTO?> GenerarReporteEmpleado(int? idEmpleado);
+
+        Task<List<EmpleadoAD>> ObtenerEmpleadosActivos();
     }
 }

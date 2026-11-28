@@ -13,6 +13,10 @@ namespace PROmaderas.Abstracciones.AccesoADatos
         Task<List<InventarioExistenciaDTO>> ObtenerExistenciasInventario();
         Task<List<InventarioMovimientoDTO>> ObtenerMovimientosInventario();
         Task<List<VentaPeriodoDTO>> ObtenerVentasPorPeriodo(string tipoPeriodo, DateTime fechaInicio, DateTime fechaFin);
-
+        // CDP-REP-10: reporte individual por empleado.
+        Task<List<EmpleadoAD>> ObtenerEmpleadosActivos();
+        Task<EmpleadoAD?> ObtenerEmpleadoPorId(int idEmpleado);
+        Task<string?> ObtenerNombrePuesto(int idPuesto);
+        Task<List<PlanillaDetalleFinancieroAD>> ObtenerPlanillaDetallesPorEmpleado(int idEmpleado);
     }
 }

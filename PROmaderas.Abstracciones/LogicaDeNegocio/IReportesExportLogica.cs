@@ -13,5 +13,8 @@ namespace PROmaderas.Abstracciones.LogicaDeNegocio
         Task<byte[]> GenerarVentasPdf(string tipoPeriodo, DateTime fechaInicio, DateTime fechaFin);
         Task<byte[]> GenerarInventarioExcelAdmin();
         Task<byte[]> GenerarInventarioPdfAdmin();
+        // CDP-REP-10: reporte individual por empleado.
+        Task<byte[]> GenerarEmpleadoExcel(int idEmpleado);
+        Task<byte[]> GenerarEmpleadoPdf(int idEmpleado);
     }
 }

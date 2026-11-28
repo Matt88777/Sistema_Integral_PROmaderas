@@ -1,3 +1,6 @@
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using PROmaderas.AccesoADatos.Seguridad;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -14,11 +17,14 @@ namespace PROmaderas.UI.Controllers
     {
         private readonly IEmpleadoLogica _empleadoLogica;
         private readonly IPuestoLogica _puestoLogica;
+        private readonly UserManager<UsuarioIdentity> _userManager;
 
-        public EmpleadosController(IEmpleadoLogica empleadoLogica, IPuestoLogica puestoLogica)
+
+        public EmpleadosController(IEmpleadoLogica empleadoLogica, IPuestoLogica puestoLogica, UserManager<UsuarioIdentity> userManager)
         {
             _empleadoLogica = empleadoLogica;
             _puestoLogica = puestoLogica;
+            _userManager = userManager;
         }
 
         public async Task<IActionResult> Index(string filtro, string departamento)
@@ -136,8 +142,10 @@ namespace PROmaderas.UI.Controllers
                     Ip = HttpContext.Connection.RemoteIpAddress?.ToString(),
                     Accion = "Cambio de estado"
                 };
-
                 await _empleadoLogica.CambiarEstado(id, contextoAuditoria);
+                await InvalidarSesionesDelEmpleadoAsync(id);
+
+                //await _empleadoLogica.CambiarEstado(id, contextoAuditoria);
                 TempData["SuccessMessage"] = "El estado del empleado fue actualizado correctamente.";
             }
             catch (Exception)
@@ -171,6 +179,8 @@ namespace PROmaderas.UI.Controllers
 
             if (empleado == null)
                 return NotFound();
+            await _empleadoLogica.Eliminar(id);
+            await InvalidarSesionesDelEmpleadoAsync(id);
 
             return View(empleado);
         }
@@ -187,6 +197,15 @@ namespace PROmaderas.UI.Controllers
         {
             var puestos = await _puestoLogica.Listar();
             ViewBag.PuestoSelectList = new SelectList(puestos, "IdPuesto", "NombrePuesto", seleccionado);
+        }
+        private async Task InvalidarSesionesDelEmpleadoAsync(int idEmpleado)
+        {
+            var usuarios = await _userManager.Users
+                .Where(u => u.IdEmpleado == idEmpleado)
+                .ToListAsync();
+
+            foreach (var usuario in usuarios)
+                await _userManager.UpdateSecurityStampAsync(usuario);
         }
     }
 }

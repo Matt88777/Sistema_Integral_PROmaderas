@@ -69,6 +69,37 @@ namespace PROmaderas.AccesoADatos.Reportes
             return resultado;
         }
 
+                    // CDP-REP-10: solo se ofrecen empleados activos para el reporte individual.
+        public async Task<List<EmpleadoAD>> ObtenerEmpleadosActivos()
+            => await _contexto.Empleados
+                .AsNoTracking()
+                .Where(e => e.Estado == true)
+                .OrderBy(e => e.Nombre)
+                .ThenBy(e => e.PrimerApellido)
+                .ToListAsync();
+
+        public async Task<EmpleadoAD?> ObtenerEmpleadoPorId(int idEmpleado)
+            => await _contexto.Empleados
+                .AsNoTracking()
+                .FirstOrDefaultAsync(e => e.IdEmpleado == idEmpleado);
+
+        public async Task<string?> ObtenerNombrePuesto(int idPuesto)
+            => await _contexto.Puestos
+                .AsNoTracking()
+                .Where(p => p.IdPuesto == idPuesto)
+                .Select(p => p.NombrePuesto)
+                .FirstOrDefaultAsync();
+
+        public async Task<List<PlanillaDetalleFinancieroAD>> ObtenerPlanillaDetallesPorEmpleado(int idEmpleado)
+            => await _contexto.PlanillaDetallesFinancieros
+                .AsNoTracking()
+                .Include(d => d.Periodo)
+                .Where(d => d.IdEmpleado == idEmpleado)
+                .OrderByDescending(d => d.Periodo!.FechaInicio)
+                .ToListAsync();
+        
+
+
         private static DateTime ClavePeriodo(DateTime fecha, string tipoPeriodo)
         {
             return tipoPeriodo switch
@@ -164,51 +195,4 @@ namespace PROmaderas.AccesoADatos.Reportes
                 .ToListAsync();
     }
 }
-//private readonly Contexto _contexto;
-//private readonly IProductoRepositorio _productoRepositorio;
 
-//public ReportesRepositorio(Contexto contexto, IProductoRepositorio productoRepositorio)
-// {
-//     _contexto = contexto;
-//     _productoRepositorio = productoRepositorio;
-// }
-
-// public async Task<List<FacturacionAD>> ObtenerFacturas()
-// {
-//     return await _contexto.Facturaciones
-//         .Include(f => f.Cliente)
-//         .Where(f => f.Activa)
-//         .OrderByDescending(f => f.Fecha)
-//         .ToListAsync();
-// }
-
-// public async Task<List<ProductoAD>> ObtenerProductos()
-// {
-//     return await _contexto.Productos
-//       .Where(p => p.Activo)
-//     .OrderBy(p => p.Nombre)
-//   .ToListAsync();
-//}
-
-//public async Task<List<PlanillaDetalleFinancieroAD>> ObtenerPlanillaDetalles()
-//{
-//    return await _contexto.PlanillaDetallesFinancieros
-//       .Include(d => d.Periodo)
-//     .Include(d => d.Empleado)
-//   .OrderByDescending(d => d.Periodo!.FechaInicio)
-// .ToListAsync();
-// }
-//codigo nuevo
-// public async Task<List<InventarioExistenciaDTO>> ObtenerExistenciasInventario()
-// {
-//     return await _productoRepositorio.ObtenerExistenciasActuales(idTipoTarima: null);
-// }
-
-// REP-HU-002 - Escenario 2: movimientos de inventario (entradas y salidas), todos los tipos.
-// public async Task<List<InventarioMovimientoDTO>> ObtenerMovimientosInventario()
-// {
-//     return await _productoRepositorio.ObtenerHistorialMovimientos(idTipoTarima: null);
-// }
-
-
-// }

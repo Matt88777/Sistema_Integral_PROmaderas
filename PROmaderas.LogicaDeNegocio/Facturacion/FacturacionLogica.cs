@@ -40,6 +40,12 @@ namespace PROmaderas.LogicaDeNegocio.Facturacion
             if (factura == null)
                 throw new ArgumentException("La factura no existe");
 
+            if (!factura.Activa || factura.Estado == EstadosFactura.Anulada)
+                throw new ArgumentException("No se puede cambiar el estado de una factura anulada.");
+
+            if (factura.Estado == EstadosFactura.Pagada)
+                throw new ArgumentException("No se puede cambiar el estado de una factura Pagada. La factura se mantiene como Pagada.");
+
             // FAC-HU-003: solo se permiten estos dos estados (Pagada/Anulada son de otras HU).
             if (nuevoEstado != EstadosFactura.Emitida && nuevoEstado != EstadosFactura.PendienteDePago)
                 throw new ArgumentException("El estado seleccionado no es válido.");
