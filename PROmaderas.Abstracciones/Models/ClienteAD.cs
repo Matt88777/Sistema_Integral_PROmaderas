@@ -17,7 +17,7 @@ namespace PROmaderas.Abstracciones.Models
 
         [Required(ErrorMessage = "La cédula jurídica es requerida")]
         [StringLength(20)]
-        [RegularExpression(@"^\d{6,20}$", ErrorMessage = "La cédula debe contener sólo dígitos (6-20 caracteres)")]
+        [RegularExpression(@"^\d{9,10}$", ErrorMessage = "La cédula debe tener 9 dígitos (física) o 10 dígitos (jurídica), sin guiones ni espacios.")]
         [Display(Name = "Cédula Jurídica")]
         public string Cedula { get; set; } = string.Empty;
 

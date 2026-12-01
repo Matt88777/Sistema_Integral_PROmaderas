@@ -111,13 +111,14 @@ namespace PROmaderas.UI.Controllers
 
         // ── REGISTRO ───────────────────────────────────────────────────────
         [AllowAnonymous]
-        public IActionResult Register(string? returnUrl = null)
+        public IActionResult Register()
         {
-            if (User.Identity?.IsAuthenticated == true)
-                return RedirectToAction("Index", "Dashboard");
-
-            return View(new RegisterViewModel { ReturnUrl = returnUrl });
+            TempData["Error"] = "El registro de usuarios lo realiza el Administrador del sistema.";
+            return RedirectToAction(nameof(Login));
         }
+
+            //return View(new RegisterViewModel { ReturnUrl = returnUrl });
+        //}
 
         [HttpPost]
         [AllowAnonymous]

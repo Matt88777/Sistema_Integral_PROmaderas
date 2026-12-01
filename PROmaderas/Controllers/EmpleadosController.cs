@@ -243,7 +243,31 @@ namespace PROmaderas.UI.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(int id)
         {
-            await _empleadoLogica.Eliminar(id);
+            var tieneUsuario = await _userManager.Users.AnyAsync(u => u.IdEmpleado == id);
+            if (tieneUsuario)
+            {
+                TempData["ErrorMessage"] = "No se puede eliminar: el empleado tiene un usuario del sistema asignado. Inactívelo en su lugar.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            try
+            {
+                await _empleadoLogica.Eliminar(id);
+                TempData["SuccessMessage"] = "El empleado fue eliminado correctamente.";
+            }
+            catch (InvalidOperationException ex)
+            {
+                TempData["ErrorMessage"] = ex.Message;
+            }
+            catch (ArgumentException ex)
+            {
+                TempData["ErrorMessage"] = ex.Message;
+            }
+            catch (Exception)
+            {
+                TempData["ErrorMessage"] = "Ocurrió un error al eliminar el empleado. Intente nuevamente.";
+            }
+
             return RedirectToAction(nameof(Index));
         }
 

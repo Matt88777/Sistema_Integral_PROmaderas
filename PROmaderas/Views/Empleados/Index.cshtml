@@ -104,7 +104,9 @@
                                     <i class="bi bi-scissors"></i>
                                 </a>
                                 <form asp-action="CambiarEstado" asp-route-id="@item.IdEmpleado"
-                                      method="post" class="d-inline m-0">
+                                      method="post" class="d-inline m-0 form-cambiar-estado"
+                                      data-nombre="@item.Nombre"
+                                      data-accion="@(item.Estado == true ? "inactivar" : "activar")">
                                     @Html.AntiForgeryToken()
                                     @if (item.Estado == true)
                                     {
@@ -120,6 +122,16 @@
                                             <i class="bi bi-toggle-off"></i>
                                         </button>
                                     }
+                                </form>
+
+                                <form asp-action="Delete" asp-route-id="@item.IdEmpleado"
+                                      method="post" class="d-inline m-0 form-cambiar-estado"
+                                      data-nombre="@item.Nombre" data-accion="eliminar">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn btn-sm btn-accion-eliminar"
+                                            title="Eliminar empleado">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
                                 </form>
                             </div>
                         </td>
@@ -177,3 +189,48 @@
         }
     </div>
 </div>
+@section Scripts {
+    <script>
+        // Solo en esta página: el modal del sistema (_Layout) y su fondo oscuro se mueven dentro
+        // del panel de contenido, para que el modal flote centrado, tome los colores del panel
+        // y quede POR ENCIMA del fondo oscuro (si no, el fondo lo tapa y bloquea los clics).
+        function moverModalAlPanel() {
+            var modalSistema = document.getElementById('modalConfirmarAccion');
+            var panel = document.querySelector('.app-content-panel');
+            if (modalSistema && panel && modalSistema.parentElement !== panel)
+                panel.appendChild(modalSistema);
+        }
+
+        function moverFondoAlPanel() {
+            var panel = document.querySelector('.app-content-panel');
+            if (!panel) return;
+            document.querySelectorAll('body > .modal-backdrop').forEach(function (fondo) {
+                panel.appendChild(fondo);
+            });
+        }
+
+        // CP-EMP-19: confirmación con el modal estándar del sistema (_Layout → confirmarAccion).
+        document.querySelectorAll('.form-cambiar-estado').forEach(function (form) {
+            form.addEventListener('submit', async function (e) {
+                e.preventDefault();
+                moverModalAlPanel();
+
+                var nombre = form.dataset.nombre || 'este empleado';
+                var mensajes = {
+                    inactivar: '¿Desea inactivar a ' + nombre + '? Si tiene un usuario en el sistema, perderá el acceso.',
+                    activar: '¿Desea activar a ' + nombre + '?',
+                    eliminar: '¿Desea eliminar a ' + nombre + '? Esta acción no se puede deshacer. ' +
+                        'Si tiene historial (planillas, vacaciones, usuario, etc.), el sistema no permitirá eliminarlo.'
+                };
+
+                // confirmarAccion abre el modal de inmediato y Bootstrap crea el fondo oscuro en ese
+                // mismo momento: se mueve antes de esperar la respuesta del usuario.
+                var respuesta = confirmarAccion(mensajes[form.dataset.accion] || mensajes.activar);
+                moverFondoAlPanel();
+
+                if (await respuesta)
+                    form.submit(); // submit() nativo: no vuelve a disparar este evento
+            });
+        });
+    </script>
+}

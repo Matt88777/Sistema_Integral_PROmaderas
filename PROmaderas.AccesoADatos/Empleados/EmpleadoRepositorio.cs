@@ -218,11 +218,34 @@ namespace PROmaderas.AccesoADatos.Empleados
         public async Task Eliminar(int id)
         {
             var empleado = await _contexto.Empleados.FindAsync(id);
-            if (empleado != null)
-            {
-                _contexto.Empleados.Remove(empleado);
-                await _contexto.SaveChangesAsync();
-            }
+            if (empleado == null)
+                throw new ArgumentException($"El empleado con ID {id} no existe o ya fue eliminado.");
+
+            // Un empleado con historial no se borra: se perdería información de planilla
+            // que la empresa debe conservar, y además la BD lo rechazaría por las llaves foráneas.
+            var motivos = new List<string>();
+            if (await _contexto.PlanillaDetallesFinancieros.AnyAsync(x => x.IdEmpleado == id)) motivos.Add("planillas");
+            if (await _contexto.Liquidaciones.AnyAsync(x => x.IdEmpleado == id)) motivos.Add("liquidaciones");
+            if (await _contexto.Vacaciones.AnyAsync(x => x.IdEmpleado == id)) motivos.Add("vacaciones");
+            if (await _contexto.Incapacidades.AnyAsync(x => x.IdEmpleado == id)) motivos.Add("incapacidades");
+            if (await _contexto.Licencias.AnyAsync(x => x.IdEmpleado == id)) motivos.Add("licencias");
+            if (await _contexto.EmpleadoDeducciones.AnyAsync(x => x.IdEmpleado == id)) motivos.Add("deducciones");
+            if (await _contexto.EmpleadosPolizas.AnyAsync(x => x.IdEmpleado == id)) motivos.Add("pólizas del INS");
+            if (await _contexto.Usuarios.AnyAsync(x => x.IdEmpleado == id)) motivos.Add("usuario del sistema");
+
+            if (motivos.Any())
+                throw new InvalidOperationException(
+                    $"No se puede eliminar a {empleado.Nombre} porque tiene registros de {string.Join(", ", motivos)}. " +
+                    "Para conservar su historial, inactívelo en su lugar.");
+
+            // El historial salarial se genera solo con cada edición: se borra junto con el empleado.
+            var historialSalario = await _contexto.SalarioHistoriales
+                .Where(h => h.IdEmpleado == id)
+                .ToListAsync();
+            _contexto.SalarioHistoriales.RemoveRange(historialSalario);
+
+            _contexto.Empleados.Remove(empleado);
+            await _contexto.SaveChangesAsync();
         }
 
         public async Task<List<SalarioHistorialAD>> ObtenerHistorialSalario(int idEmpleado)

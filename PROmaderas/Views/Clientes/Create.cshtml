@@ -25,8 +25,7 @@
                 <div class="row">
                     <div class="col-md-6 mb-3">
                         <label asp-for="Cedula" class="form-label fw-semibold"></label>
-                        <input asp-for="Cedula" class="form-control" placeholder="Ej: 3101234567" />
-                        <span asp-validation-for="Cedula" class="text-danger"></span>
+                        <input asp-for="Cedula" class="form-control" maxlength="9" placeholder="9 dígitos, ej: 112340567" />                        <span asp-validation-for="Cedula" class="text-danger"></span>
                     </div>
                     <div class="col-md-6 mb-3">
                         <label asp-for="Telefono" class="form-label fw-semibold"></label>

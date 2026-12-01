@@ -85,7 +85,7 @@
                                 <th>Certificado</th>
                                 <th>Entidad</th>
                                 <th>Estado</th>
-                                <th class="text-end">
+                                <th class="text-center">
                                     Acciones
                                 </th>
                             </tr>
@@ -159,36 +159,32 @@
                                         }
                                     </td>
 
-                                    <td class="text-end">
-                                        <a asp-controller="Incapacidades"
-                                           asp-action="Historial"
-                                           asp-route-idEmpleado="@incapacidad.IdEmpleado"
-                                           class="btn btn-sm
-                                            btn-outline-info">
-                                            Historial
-                                        </a>
+                                    <td class="text-center">
+                                        <div class="d-flex gap-2 justify-content-center flex-nowrap">
+                                            <a asp-controller="Incapacidades"
+                                               asp-action="Historial"
+                                               asp-route-idEmpleado="@incapacidad.IdEmpleado"
+                                               class="btn btn-sm btn-accion-historial"
+                                               title="Ver historial del empleado">
+                                                <i class="bi bi-clock-history"></i>
+                                            </a>
 
-                                        @if (incapacidad.Activa)
-                                        {
-                                            <form asp-controller="Incapacidades"
-                                                  asp-action="Anular"
-                                                  method="post"
-                                                  class="d-inline">
-
-                                                @Html.AntiForgeryToken()
-
-                                                <input type="hidden"
-                                                       name="idIncapacidad"
-                                                       value="@incapacidad.IdIncapacidad" />
-
-                                                <button type="submit"
-                                                        class="btn btn-sm
-                                                    btn-outline-danger"
-                                                        onclick="return confirm('¿Desea anular esta incapacidad?');">
-                                                    Anular
-                                                </button>
-                                            </form>
-                                        }
+                                            @if (incapacidad.Activa)
+                                            {
+                                                <form asp-controller="Incapacidades"
+                                                      asp-action="Anular"
+                                                      method="post"
+                                                      class="d-inline m-0 form-anular-incapacidad">
+                                                    @Html.AntiForgeryToken()
+                                                    <input type="hidden" name="idIncapacidad" value="@incapacidad.IdIncapacidad" />
+                                                    <button type="submit"
+                                                            class="btn btn-sm btn-accion-inactivar"
+                                                            title="Anular incapacidad">
+                                                        <i class="bi bi-slash-circle"></i>
+                                                    </button>
+                                                </form>
+                                            }
+                                        </div>
                                     </td>
                                 </tr>
                             }
@@ -199,3 +195,36 @@
         </div>
     </div>
 </div>
+@section Scripts {
+    <script>
+        // Solo en esta página: el modal del sistema (_Layout) y su fondo oscuro se mueven dentro
+        // del panel de contenido para que el modal flote centrado y quede encima del fondo.
+        function moverModalAlPanel() {
+            var modalSistema = document.getElementById('modalConfirmarAccion');
+            var panel = document.querySelector('.app-content-panel');
+            if (modalSistema && panel && modalSistema.parentElement !== panel)
+                panel.appendChild(modalSistema);
+        }
+
+        function moverFondoAlPanel() {
+            var panel = document.querySelector('.app-content-panel');
+            if (!panel) return;
+            document.querySelectorAll('body > .modal-backdrop').forEach(function (fondo) {
+                panel.appendChild(fondo);
+            });
+        }
+
+        document.querySelectorAll('.form-anular-incapacidad').forEach(function (form) {
+            form.addEventListener('submit', async function (e) {
+                e.preventDefault();
+                moverModalAlPanel();
+
+                var respuesta = confirmarAccion('¿Desea anular esta incapacidad? Quedará registrada como anulada y no se tomará en cuenta en la planilla.');
+                moverFondoAlPanel();
+
+                if (await respuesta)
+                    form.submit();
+            });
+        });
+    </script>
+}
