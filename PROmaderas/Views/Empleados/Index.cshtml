@@ -95,6 +95,10 @@
                                    class="btn btn-sm btn-accion-ver" title="Historial salarial">
                                     <i class="bi bi-clock-history"></i>
                                 </a>
+                                <a asp-action="HistorialCambios" asp-route-id="@item.IdEmpleado"
+                                   class="btn btn-sm btn-accion-historial" title="Historial de cambios">
+                                    <i class="bi bi-journal-text"></i>
+                                </a>
                                 <a asp-controller="Deducciones" asp-action="Asignar" asp-route-idEmpleado="@item.IdEmpleado"
                                    class="btn btn-sm btn-accion-ajustar" title="Deducciones">
                                     <i class="bi bi-scissors"></i>

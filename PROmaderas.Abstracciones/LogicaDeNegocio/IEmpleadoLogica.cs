@@ -10,5 +10,6 @@ namespace PROmaderas.Abstracciones.LogicaDeNegocio
         Task Eliminar(int id);
         Task CambiarEstado(int id, ContextoAuditoria auditoria);
         Task<List<SalarioHistorialAD>> ObtenerHistorialSalario(int idEmpleado);
+        Task<List<BitacoraAuditoriaAD>> ObtenerHistorialCambios(int idEmpleado);
     }
 }

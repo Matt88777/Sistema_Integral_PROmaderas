@@ -9,6 +9,8 @@ using PROmaderas.Abstracciones.Catalogos;
 using PROmaderas.Abstracciones.LogicaDeNegocio;
 using PROmaderas.Abstracciones.Models;
 using PROmaderas.UI.Seguridad;
+using PROmaderas.UI.Models;
+using PROmaderas.UI.Services;
 
 namespace PROmaderas.UI.Controllers
 {
@@ -55,13 +57,32 @@ namespace PROmaderas.UI.Controllers
         public IActionResult Create() => View();
 
         [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(EmpleadoAD empleado)
         {
+            if (string.IsNullOrWhiteSpace(empleado.PrimerApellido))
+                ModelState.AddModelError(nameof(EmpleadoAD.PrimerApellido), "El primer apellido es obligatorio.");
+
             if (!ModelState.IsValid)
                 return View(empleado);
 
-            await _empleadoLogica.Crear(empleado);
-            return RedirectToAction(nameof(Index));
+            try
+            {
+                await _empleadoLogica.Crear(empleado);
+                TempData["SuccessMessage"] = "El empleado fue registrado correctamente.";
+                return RedirectToAction(nameof(Index));
+            }
+            catch (ArgumentException ex)
+            {
+                ModelState.AddModelError(string.Empty, ex.Message);
+                return View(empleado);
+            }
+            catch (Exception)
+            {
+                ModelState.AddModelError(string.Empty,
+                    "No se pudo registrar el empleado. Revise que los datos sean válidos e intente de nuevo.");
+                return View(empleado);
+            }
         }
 
         public async Task<IActionResult> Edit(int id)
@@ -70,7 +91,10 @@ namespace PROmaderas.UI.Controllers
                 .FirstOrDefault(e => e.IdEmpleado == id);
 
             if (empleado == null)
-                return NotFound();
+            {
+                TempData["ErrorMessage"] = $"El empleado con ID {id} no existe o fue eliminado.";
+                return RedirectToAction(nameof(Index));
+            }
 
             await CargarPuestos(empleado.IdPuesto);
             return View(empleado);
@@ -80,6 +104,15 @@ namespace PROmaderas.UI.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(EmpleadoAD empleado)
         {
+            var existe = (await _empleadoLogica.ObtenerTodos())
+                .Any(e => e.IdEmpleado == empleado.IdEmpleado);
+
+            if (!existe)
+            {
+                TempData["ErrorMessage"] = $"El empleado con ID {empleado.IdEmpleado} no existe o fue eliminado.";
+                return RedirectToAction(nameof(Index));
+            }
+
             ModelState.Remove(nameof(EmpleadoAD.FechaIngreso));
             ModelState.Remove(nameof(EmpleadoAD.FechaCreacion));
             ModelState.Remove(nameof(EmpleadoAD.Estado));
@@ -166,6 +199,27 @@ namespace PROmaderas.UI.Controllers
                 return NotFound();
 
             var historial = await _empleadoLogica.ObtenerHistorialSalario(id);
+
+            ViewBag.Empleado = empleado;
+            return View(historial);
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> HistorialCambios(int id)
+        {
+            var empleado = (await _empleadoLogica.ObtenerTodos())
+                .FirstOrDefault(e => e.IdEmpleado == id);
+
+            if (empleado == null)
+            {
+                TempData["ErrorMessage"] = $"El empleado con ID {id} no existe o fue eliminado.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            var historial = (await _empleadoLogica.ObtenerHistorialCambios(id))
+                .Select(LectorBitacora.Convertir)
+                .Where(h => h.Cambios.Any())   // se omiten los guardados sin cambios reales
+                .ToList();
 
             ViewBag.Empleado = empleado;
             return View(historial);

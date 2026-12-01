@@ -1,0 +1,46 @@
+﻿@model List<PROmaderas.UI.Models.HistorialCambioViewModel>
+@using System.Text.RegularExpressions
+
+<div class="table-responsive">
+    <table class="table table-bordered align-middle">
+        <thead class="table-dark">
+            <tr>
+                <th>Fecha</th>
+                <th>Acción</th>
+                <th>Realizado por</th>
+                <th>Campo</th>
+                <th>Valor anterior</th>
+                <th>Valor nuevo</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (!Model.Any())
+            {
+                <tr>
+                    <td colspan="6" class="text-center text-muted py-4">
+                        <i class="bi bi-inbox me-1"></i>Sin cambios registrados.
+                    </td>
+                </tr>
+            }
+            @foreach (var h in Model)
+            {
+                var filas = h.Cambios.Count;
+                for (int i = 0; i < filas; i++)
+                {
+                    var c = h.Cambios[i];
+                    <tr>
+                        @if (i == 0)
+                        {
+                            <td rowspan="@filas">@h.Fecha.ToString("dd/MM/yyyy HH:mm")</td>
+                            <td rowspan="@filas">@h.Accion</td>
+                            <td rowspan="@filas">@(h.Usuario ?? "—")</td>
+                        }
+                        <td class="fw-semibold">@Regex.Replace(c.Campo, "(?<!^)([A-Z])", " $1")</td>
+                        <td class="text-muted">@(string.IsNullOrWhiteSpace(c.Anterior) ? "—" : c.Anterior)</td>
+                        <td style="color:#c9a03c">@(string.IsNullOrWhiteSpace(c.Nuevo) ? "—" : c.Nuevo)</td>
+                    </tr>
+                }
+            }
+        </tbody>
+    </table>
+</div>

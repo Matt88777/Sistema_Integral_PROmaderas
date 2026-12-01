@@ -122,6 +122,16 @@ public class AdminUsuariosController : Controller
             return View(model);
         }
 
+        var empleadoYaTieneUsuario = await _userManager.Users
+            .AnyAsync(u => u.IdEmpleado == model.IdEmpleado);
+
+        if (empleadoYaTieneUsuario)
+        {
+            ModelState.AddModelError(nameof(model.IdEmpleado),
+                "Este empleado ya tiene un usuario asignado. No se pueden crear usuarios duplicados.");
+            return View(model);
+        }
+
         var existente = await _userManager.FindByEmailAsync(model.Email);
 
         if (existente is not null)
@@ -389,8 +399,15 @@ public class AdminUsuariosController : Controller
     {
         var empleados = await _empleadoLogica.ObtenerTodos();
 
+        var empleadosConUsuario = await _userManager.Users
+            .Where(u => u.IdEmpleado != null)
+            .Select(u => u.IdEmpleado!.Value)
+            .ToListAsync();
+
         model.EmpleadosActivos = empleados
-            .Where(e => e.Estado == true && e.IdEmpleado.HasValue)
+            .Where(e => e.Estado == true
+                     && e.IdEmpleado.HasValue
+                     && !empleadosConUsuario.Contains(e.IdEmpleado.Value))
             .OrderBy(e => e.Nombre)
             .Select(e => new SelectListItem
             {

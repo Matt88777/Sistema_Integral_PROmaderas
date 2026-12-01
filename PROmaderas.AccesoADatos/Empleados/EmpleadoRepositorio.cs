@@ -55,7 +55,7 @@ namespace PROmaderas.AccesoADatos.Empleados
                 .FirstOrDefaultAsync(e => e.IdEmpleado == empleado.IdEmpleado);
 
             if (existente == null)
-                throw new Exception($"No se encontró el empleado con ID {empleado.IdEmpleado}.");
+                throw new ArgumentException($"El empleado con ID {empleado.IdEmpleado} no existe o fue eliminado.");
 
             // PLA-HU-012: la FechaIngreso que venga del formulario se RESPETA. Antes se pisaba
             // siempre con la existente, así que un empleado con la fecha nula no había forma de
@@ -139,6 +139,10 @@ namespace PROmaderas.AccesoADatos.Empleados
             // quedar sin rastro.
             var valoresAnteriores = new
             {
+                existente.Nombre,
+                existente.Cedula,
+                existente.Telefono,
+                existente.Correo,
                 existente.IdPuesto,
                 NombrePuesto = nombrePuestoAnterior,
                 existente.Departamento,
@@ -146,11 +150,18 @@ namespace PROmaderas.AccesoADatos.Empleados
                 existente.SaldoVacacionesInicial,
                 existente.SalarioBase,
                 existente.TipoPago,
-                existente.JornadaLaboral
+                existente.JornadaLaboral,
+                existente.ContactoEmergenciaNombre,
+                existente.ContactoEmergenciaTelefono,
+                existente.ContactoEmergenciaParentesco
             };
 
             var valoresNuevos = new
             {
+                empleado.Nombre,
+                empleado.Cedula,
+                empleado.Telefono,
+                empleado.Correo,
                 empleado.IdPuesto,
                 NombrePuesto = nombrePuestoNuevo,
                 empleado.Departamento,
@@ -158,8 +169,18 @@ namespace PROmaderas.AccesoADatos.Empleados
                 empleado.SaldoVacacionesInicial,
                 empleado.SalarioBase,
                 empleado.TipoPago,
-                empleado.JornadaLaboral
+                empleado.JornadaLaboral,
+                empleado.ContactoEmergenciaNombre,
+                empleado.ContactoEmergenciaTelefono,
+                empleado.ContactoEmergenciaParentesco
             };
+
+            // Las validaciones previas (existencia y cédula única) cargan empleados con tracking.
+            // Si la misma fila ya está en memoria, se suelta para poder adjuntar la que viene del formulario.
+            var enMemoria = _contexto.Empleados.Local
+                .FirstOrDefault(e => e.IdEmpleado == empleado.IdEmpleado);
+            if (enMemoria != null)
+                _contexto.Entry(enMemoria).State = EntityState.Detached;
 
             _contexto.Empleados.Update(empleado);
             _contexto.Bitacoras.Add(ConstructorBitacora.Construir(
@@ -211,5 +232,14 @@ namespace PROmaderas.AccesoADatos.Empleados
                 .OrderByDescending(h => h.FechaCambio)
                 .ToListAsync();
         }
+
+        // CP-EMP-014 / 018: ediciones y cambios de estado del empleado, del más reciente al más antiguo.
+        public async Task<List<BitacoraAuditoriaAD>> ObtenerHistorialCambios(int idEmpleado)
+            => await _contexto.Bitacoras
+                .AsNoTracking()
+                .Where(b => b.TablaAfectada == "Empleado" && b.IdRegistroAfectado == idEmpleado)
+                .OrderByDescending(b => b.FechaAccion)
+                .ThenByDescending(b => b.IdBitacora)
+                .ToListAsync();
     }
 }

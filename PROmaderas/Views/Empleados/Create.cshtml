@@ -17,13 +17,28 @@
                 <div asp-validation-summary="ModelOnly" class="text-danger"></div>
 
                 <div class="mb-3">
-                    <label asp-for="Nombre" class="form-label"></label>
-                    <input asp-for="Nombre" class="form-control" />
+                    <label asp-for="Nombre" class="form-label">Nombre</label>
+                    <input asp-for="Nombre" class="form-control" maxlength="100" placeholder="Ej: Sofía" />
+                    <span asp-validation-for="Nombre" class="text-danger"></span>
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label asp-for="PrimerApellido" class="form-label">Primer apellido</label>
+                        <input asp-for="PrimerApellido" class="form-control" maxlength="100" placeholder="Ej: Delgado" />
+                        <span asp-validation-for="PrimerApellido" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="SegundoApellido" class="form-label">Segundo apellido</label>
+                        <input asp-for="SegundoApellido" class="form-control" maxlength="100" placeholder="Opcional" />
+                        <span asp-validation-for="SegundoApellido" class="text-danger"></span>
+                    </div>
                 </div>
 
                 <div class="mb-3">
-                    <label asp-for="Cedula" class="form-label"></label>
-                    <input asp-for="Cedula" class="form-control" />
+                    <label asp-for="Cedula" class="form-label">Cédula</label>
+                    <input asp-for="Cedula" class="form-control" maxlength="12" placeholder="Solo números, ej: 112340567" />
+                    <span asp-validation-for="Cedula" class="text-danger"></span>
                 </div>
 
                 <div class="mb-3">
@@ -73,13 +88,15 @@
                 </div>
 
                 <div class="mb-3">
-                    <label asp-for="Telefono" class="form-label"></label>
-                    <input asp-for="Telefono" class="form-control" />
+                    <label asp-for="Telefono" class="form-label">Teléfono</label>
+                    <input asp-for="Telefono" class="form-control" maxlength="8" placeholder="8 dígitos, ej: 88887777" />
+                    <span asp-validation-for="Telefono" class="text-danger"></span>
                 </div>
 
                 <div class="mb-3">
-                    <label asp-for="Correo" class="form-label"></label>
-                    <input asp-for="Correo" class="form-control" />
+                    <label asp-for="Correo" class="form-label">Correo electrónico</label>
+                    <input asp-for="Correo" class="form-control" maxlength="150" placeholder="nombre@dominio.com" />
+                    <span asp-validation-for="Correo" class="text-danger"></span>
                 </div>
 
                 <hr class="my-4" />
@@ -126,3 +143,6 @@
         </div>
     </div>
 </div>
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

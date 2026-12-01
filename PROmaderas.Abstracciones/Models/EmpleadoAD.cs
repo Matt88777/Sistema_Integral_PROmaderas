@@ -7,16 +7,33 @@ public class EmpleadoAD
     [Key]
     public int? IdEmpleado { get; set; }
 
+    [Required(ErrorMessage = "El nombre es obligatorio.")]
+    [StringLength(100, MinimumLength = 2, ErrorMessage = "El nombre debe tener entre 2 y 100 caracteres.")]
     public string? Nombre { get; set; }
+
+    [Required(ErrorMessage = "La cédula es obligatoria.")]
+    [RegularExpression(@"^\d{9,12}$", ErrorMessage = "La cédula debe contener solo números (de 9 a 12 dígitos).")]
+    [Display(Name = "Cédula")]
     public string? Cedula { get; set; }
+
+    [StringLength(100)]
     public string? PrimerApellido { get; set; }
+
+    [StringLength(100)]
     public string? SegundoApellido { get; set; }
 
     [NotMapped]
     public string? Puesto { get; set; }
 
+    [Required(ErrorMessage = "Debe seleccionar un departamento.")]
     public string? Departamento { get; set; }
+
+    [RegularExpression(@"^\d{8}$", ErrorMessage = "El teléfono debe tener 8 dígitos numéricos.")]
+    [Display(Name = "Teléfono")]
     public string? Telefono { get; set; }
+
+    [StringLength(150, ErrorMessage = "El correo no puede superar los 150 caracteres.")]
+    [RegularExpression(@"^[^@\s]+@[^@\s]+\.[^@\s]+$", ErrorMessage = "Ingrese un correo válido (ejemplo: nombre@dominio.com).")]
     public string? Correo { get; set; }
     public int IdPuesto { get; set; }
     public DateTime? FechaIngreso { get; set; }
@@ -24,6 +41,7 @@ public class EmpleadoAD
     public DateTime? FechaCreacion { get; set; }
 
     [Column(TypeName = "decimal(18,2)")]
+    [Range(0.01, 9999999999999999.99, ErrorMessage = "El salario base debe ser mayor a cero.")]
     public decimal? SalarioBase { get; set; }
 
     [MaxLength(50)]
