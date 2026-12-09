@@ -74,7 +74,7 @@ namespace PROmaderas.AccesoADatos
 				e.Property(x => x.Nombre).HasColumnName("NombreCliente");
 				e.Property(x => x.Cedula).HasColumnName("CedulaJuridica");
 				e.Property(x => x.Correo).HasColumnName("Correo");
-                //e.Property(x => x.Telefono).HasColumnName("Telefono").IsRequired(false);
+                e.Property(x => x.Telefono).HasColumnName("Telefono").IsRequired(false);
 				e.Property(x => x.Direccion).HasColumnName("Direccion");
 				e.Property(x => x.CondicionPago).HasColumnName("CondicionPago");
 				e.Property(x => x.Exonerado).HasColumnName("Exonerado");
