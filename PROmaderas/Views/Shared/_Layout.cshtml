@@ -10,6 +10,54 @@
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 </head>
 <body class="app-shell">
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+        var nuevaSesion = TempData["NuevaSesion"] is bool marca && marca;
+
+        @* Cierre de sesión al cerrar la ventana: si el sistema se abre en una pestaña sin la marca
+           de sesión y no hay otra pestaña del sistema abierta, se cierra la sesión. *@
+        <form id="formCierreAutomatico" asp-controller="Account" asp-action="Logout"
+              asp-route-cerradaPorVentana="true" method="post" style="display:none">
+            @Html.AntiForgeryToken()
+        </form>
+        <script>
+                (function () {
+                    var CLAVE = 'pmSesionActiva';
+                    var esNueva = @(nuevaSesion ? "true" : "false");
+                    var canal = ('BroadcastChannel' in window) ? new BroadcastChannel('pm-sesion') : null;
+
+                    // Las pestañas con sesión activa responden cuando se abre una pestaña nueva.
+                    if (canal) {
+                        canal.addEventListener('message', function (e) {
+                            if (e.data === 'hay-alguien' && sessionStorage.getItem(CLAVE))
+                                canal.postMessage('aqui-estoy');
+                        });
+                    }
+
+                    if (esNueva) sessionStorage.setItem(CLAVE, '1');
+                    if (sessionStorage.getItem(CLAVE)) return;
+
+                    // Pestaña sin marca: se oculta la página mientras se pregunta a las demás pestañas.
+                    document.documentElement.style.visibility = 'hidden';
+                    var confirmada = false;
+
+                    if (canal) {
+                        canal.addEventListener('message', function (e) {
+                            if (e.data === 'aqui-estoy' && !confirmada) {
+                                confirmada = true;
+                                sessionStorage.setItem(CLAVE, '1');
+                                document.documentElement.style.visibility = '';
+                            }
+                        });
+                        canal.postMessage('hay-alguien');
+                    }
+
+                    setTimeout(function () {
+                        if (!confirmada) document.getElementById('formCierreAutomatico').submit();
+                    }, 500);
+                })();
+        </script>
+    }
     <header>
         <nav class="navbar navbar-expand-lg navbar-dark promaderas-navbar mb-3" id="mainNav">
             <div class="container-fluid">

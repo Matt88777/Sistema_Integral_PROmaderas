@@ -82,8 +82,7 @@ namespace PROmaderas.UI.Controllers
                 }
             }
 
-            var result = await _signInManager.PasswordSignInAsync(user, model.Password, model.RememberMe, false);
-
+            var result = await _signInManager.PasswordSignInAsync(user, model.Password, isPersistent: false, lockoutOnFailure: false);
             if (result.IsLockedOut)
             {
                 ModelState.AddModelError("", "El usuario está bloqueado.");
@@ -104,7 +103,7 @@ namespace PROmaderas.UI.Controllers
                 ModelState.AddModelError("", "Falló el inicio de sesión.");
                 return View(model);
             }
-
+            TempData["NuevaSesion"] = true;
             // Todos los roles redirigen al Dashboard
             return RedirectToAction("Index", "Dashboard");
         }
@@ -310,9 +309,13 @@ namespace PROmaderas.UI.Controllers
         [HttpPost]
         [ValidateAntiForgeryToken]
         [Authorize]
-        public async Task<IActionResult> Logout()
+        public async Task<IActionResult> Logout(bool cerradaPorVentana = false)
         {
             await _signInManager.SignOutAsync();
+
+            if (cerradaPorVentana)
+                TempData["Error"] = "La sesión se cerró porque se cerró la ventana del sistema. Inicie sesión nuevamente.";
+
             return RedirectToAction("Login");
         }
 

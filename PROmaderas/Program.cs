@@ -61,7 +61,17 @@ builder.Services.AddControllersWithViews(options =>
 
 // === CONFIGURA EL CONTEXTO DE IDENTITY ===
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+    options.UseSqlServer(
+        builder.Configuration.GetConnectionString("DefaultConnection"),
+        sql => sql.EnableRetryOnFailure(
+            maxRetryCount: 6,
+            maxRetryDelay: TimeSpan.FromSeconds(15),
+            errorNumbersToAdd: null)));
+
+builder.Services.AddDbContext<Contexto>(options =>
+    options.UseSqlServer(
+        builder.Configuration.GetConnectionString("DefaultConnection"),
+        sql => sql.ExecutionStrategy(dependencias => new EstrategiaReintentosSql(dependencias))));
 
 // === CONFIGURA IDENTITY (LOGIN Y ROLES EN LA BD) ===
 builder.Services.AddIdentity<UsuarioIdentity, IdentityRole>(options =>
